@@ -1,0 +1,903 @@
+{
+  "info": {
+    "_postman_id": "alqalam-grammar-school-backend-api",
+    "name": "Al-Qalam Grammar School Portal API",
+    "description": "Complete REST API collection for Al-Qalam Grammar School Online Web Portal. Includes Public endpoints, Admin authentication, full CRUD modules, status toggles, rate limiting, and media upload.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "admin_token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "Admin Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var json = pm.response.json();",
+                  "    if (json.data && json.data.token) {",
+                  "        pm.collectionVariables.set('admin_token', json.data.token);",
+                  "        pm.environment.set('admin_token', json.data.token);",
+                  "        console.log('admin_token successfully captured: ' + json.data.token);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin1@alqalam.edu\",\n  \"password\": \"ChangeThisPasswordToAtLeast12Characters!\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "description": "Authenticates administrator and automatically saves the JWT token into {{admin_token}} variable."
+          }
+        },
+        {
+          "name": "Current Admin Profile (Me)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/me",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "me"]
+            }
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"ChangeThisPasswordToAtLeast12Characters!\",\n  \"newPassword\": \"NewSecurePassword2026!\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/change-password",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "change-password"]
+            }
+          }
+        },
+        {
+          "name": "Admin Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('admin_token', '');",
+                  "    pm.environment.set('admin_token', '');",
+                  "    console.log('admin_token successfully cleared from Postman.');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/logout",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "logout"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Public Endpoints (Visitor)",
+      "item": [
+        {
+          "name": "Home Page Summary (FR-01, FR-02)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/public/home",
+              "host": ["{{base_url}}"],
+              "path": ["api", "public", "home"]
+            }
+          }
+        },
+        {
+          "name": "School Profile (FR-03)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/public/profile",
+              "host": ["{{base_url}}"],
+              "path": ["api", "public", "profile"]
+            }
+          }
+        },
+        {
+          "name": "About School (FR-05)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/public/about",
+              "host": ["{{base_url}}"],
+              "path": ["api", "public", "about"]
+            }
+          }
+        },
+        {
+          "name": "Published Classes (FR-07)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/public/classes?page=1&limit=20&search=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "public", "classes"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" },
+                { "key": "search", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Faculty Directory (FR-09)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/public/faculty?page=1&limit=20&subject=&search=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "public", "faculty"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" },
+                { "key": "subject", "value": "" },
+                { "key": "search", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admission Guidance & Steps (FR-11, FR-13, FR-14)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/public/admissions",
+              "host": ["{{base_url}}"],
+              "path": ["api", "public", "admissions"]
+            }
+          }
+        },
+        {
+          "name": "Published Announcements (FR-16, FR-17)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/public/announcements?page=1&limit=10&search=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "public", "announcements"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "search", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Published Events (FR-19)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/public/events?type=upcoming&search=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "public", "events"],
+              "query": [
+                { "key": "type", "value": "upcoming" },
+                { "key": "search", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Published Gallery Photos (FR-21, FR-23)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/public/gallery?page=1&limit=24&category=&search=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "public", "gallery"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "24" },
+                { "key": "category", "value": "" },
+                { "key": "search", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Submit Contact Inquiry (FR-26, Rate-Limited)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Hassan Raza\",\n  \"email\": \"parent.hassan@example.com\",\n  \"phone\": \"0300-1234567\",\n  \"subject\": \"Inquiry Regarding Matric Admissions\",\n  \"message\": \"Please let us know what time the admissions office opens tomorrow for in-person document collection.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/public/contact",
+              "host": ["{{base_url}}"],
+              "path": ["api", "public", "contact"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Admin - Dashboard & Profile",
+      "item": [
+        {
+          "name": "Admin Dashboard Summary (FR-31)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/dashboard",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "dashboard"]
+            }
+          }
+        },
+        {
+          "name": "Get Profile for Admin",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/profile",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "profile"]
+            }
+          }
+        },
+        {
+          "name": "Update Profile (FR-04, FR-25)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Al-Qalam Grammar School\",\n  \"campus\": \"Muhammadi Town Arifwala Campus\",\n  \"introduction\": \"Premier educational institution providing balanced academic and character education.\",\n  \"mission\": \"To provide quality education with strong moral values.\",\n  \"vision\": \"To produce confident, responsible, and ethical future leaders.\",\n  \"timings\": \"Monday - Saturday: 8:00 AM - 1:30 PM (Friday till 12:00 PM)\",\n  \"phone\": \"0300-0000000\",\n  \"email\": \"info@alqalam.edu\",\n  \"address\": \"Muhammadi Town, Arifwala, Punjab, Pakistan\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/profile",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "profile"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Admin - About & Admissions CRUD",
+      "item": [
+        {
+          "name": "List About Sections",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/about?page=1&limit=50&search=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "about"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "50" },
+                { "key": "search", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create About Section",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Our Institutional Heritage\",\n  \"background\": \"Al-Qalam Grammar School was established to offer modern schooling rooted in ethical foundations.\",\n  \"objectives\": \"Deliver standardized education and holistic personality development at an accessible cost.\",\n  \"order\": 1\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/about",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "about"]
+            }
+          }
+        },
+        {
+          "name": "List Admissions Documents",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/admissions?page=1&limit=50&search=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "admissions"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "50" },
+                { "key": "search", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Admission Step / Requirement",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Step 1: Application Form Collection\",\n  \"procedure\": \"Visit campus office to receive physical admission kit.\",\n  \"documents\": \"Student B-Form, 2 passport size photographs, Father CNIC copy\",\n  \"schedule\": \"January 15 to March 31\",\n  \"classesAvailable\": \"Class 1 to Class 10\",\n  \"order\": 1\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/admissions",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "admissions"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Admin - Classes & Faculty CRUD",
+      "item": [
+        {
+          "name": "List All Classes (Draft & Published)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/classes?page=1&limit=20&status=&search=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "classes"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" },
+                { "key": "status", "value": "" },
+                { "key": "search", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Academic Class",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Class 10 (Matriculation)\",\n  \"description\": \"Secondary School Certificate curriculum affiliated with Punjab Board (Science and Arts streams).\",\n  \"eligibility\": \"Successful completion of Class 9 examination with minimum 60% marks.\",\n  \"status\": \"published\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/classes",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "classes"]
+            }
+          }
+        },
+        {
+          "name": "List All Faculty",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/faculty?page=1&limit=20&subject=&search=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "faculty"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" },
+                { "key": "subject", "value": "" },
+                { "key": "search", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Add Faculty Member",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Muhammad Farooq\",\n  \"designation\": \"Senior Science Instructor\",\n  \"subject\": \"Physics\",\n  \"qualification\": \"M.Sc Physics (Punjab University)\",\n  \"biography\": \"12+ years of experience preparing students for Board examinations.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/faculty",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "faculty"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Admin - Announcements, Events & Gallery (with Publish/Unpublish)",
+      "item": [
+        {
+          "name": "List Announcements (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/announcements?page=1&limit=20&status=&search=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "announcements"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" },
+                { "key": "status", "value": "" },
+                { "key": "search", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Announcement (Draft)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Winter Vacation Schedule 2026\",\n  \"description\": \"The school will remain closed for winter vacation from Dec 24 to Jan 4.\",\n  \"status\": \"draft\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/announcements",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "announcements"]
+            }
+          }
+        },
+        {
+          "name": "Publish Announcement (Replace :id with ObjectId)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/announcements/:id/publish",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "announcements", ":id", "publish"],
+              "variable": [{ "key": "id", "value": "6adb07c66b2bdf94e861419" }]
+            }
+          }
+        },
+        {
+          "name": "Unpublish Announcement (Replace :id with ObjectId)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/announcements/:id/unpublish",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "announcements", ":id", "unpublish"],
+              "variable": [{ "key": "id", "value": "6adb07c66b2bdf94e861419" }]
+            }
+          }
+        },
+        {
+          "name": "List Events (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/events?page=1&limit=20&status=&search=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "events"]
+            }
+          }
+        },
+        {
+          "name": "Create Event",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Annual Sports Gala 2026\",\n  \"description\": \"Inter-house athletic competitions, cricket matches, and trophy awards.\",\n  \"date\": \"2026-11-25T09:00:00.000Z\",\n  \"location\": \"School Main Ground\",\n  \"status\": \"published\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/events",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "events"]
+            }
+          }
+        },
+        {
+          "name": "Publish Event (Replace :id)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/events/:id/publish",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "events", ":id", "publish"],
+              "variable": [{ "key": "id", "value": "6adb13a26b2bdf94e86143a" }]
+            }
+          }
+        },
+        {
+          "name": "Unpublish Event (Replace :id)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/events/:id/unpublish",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "events", ":id", "unpublish"],
+              "variable": [{ "key": "id", "value": "6adb13a26b2bdf94e86143a" }]
+            }
+          }
+        },
+        {
+          "name": "List Gallery Items (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/gallery?page=1&limit=24&status=&category=&search=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "gallery"]
+            }
+          }
+        },
+        {
+          "name": "Create Gallery Item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Science Exhibition Projects\",\n  \"imageUrl\": \"https://res.cloudinary.com/demo/image/upload/sample.jpg\",\n  \"category\": \"educational activities\",\n  \"event\": \"Science Fair\",\n  \"status\": \"published\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/gallery",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "gallery"]
+            }
+          }
+        },
+        {
+          "name": "Publish Gallery Item (Replace :id)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/gallery/:id/publish",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "gallery", ":id", "publish"],
+              "variable": [{ "key": "id", "value": "6adb13b76b2bdf94e86143f" }]
+            }
+          }
+        },
+        {
+          "name": "Unpublish Gallery Item (Replace :id)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/gallery/:id/unpublish",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "gallery", ":id", "unpublish"],
+              "variable": [{ "key": "id", "value": "6adb13b76b2bdf94e86143f" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Admin - Contact Messages & Upload",
+      "item": [
+        {
+          "name": "List Visitor Messages",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/messages?page=1&limit=20&status=&search=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "messages"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" },
+                { "key": "status", "value": "" },
+                { "key": "search", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mark Message as Read/Unread (Replace :id)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isRead\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/messages/:id",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "messages", ":id"],
+              "variable": [{ "key": "id", "value": "6adb08126b2bdf94e861420" }]
+            }
+          }
+        },
+        {
+          "name": "Upload Image to Cloudinary",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "description": "Select real JPEG, PNG, or WebP image under 5 MB"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/upload",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "upload"]
+            },
+            "description": "Uploads one image (jpeg/png/webp, max 5 MB). Returns 503 if Cloudinary environment variables are missing."
+          }
+        },
+        {
+          "name": "Delete Image from Cloudinary",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/upload?publicId=alqalam/sample_id",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "upload"],
+              "query": [
+                { "key": "publicId", "value": "alqalam/sample_id" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
