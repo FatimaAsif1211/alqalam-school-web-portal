@@ -1,23 +1,21 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/common/Icons";
+import SafeImage from "@/components/common/SafeImage";
 import { schoolLifeCards } from "@/data/schoolData";
 
 export default function SchoolLifeCarousel() {
   const [startIndex, setStartIndex] = useState(0);
-  const containerRef = useRef(null);
-
   const total = schoolLifeCards.length;
 
-  const next = () => {
-    setStartIndex((prev) => (prev + 1) % total);
-  };
+  const next = () => setStartIndex((prev) => (prev + 1) % total);
+  const prev = () => setStartIndex((prev) => (prev - 1 + total) % total);
 
-  const prev = () => {
-    setStartIndex((prev) => (prev - 1 + total) % total);
-  };
+  const orderedCards = schoolLifeCards.map(
+    (_, offset) => schoolLifeCards[(startIndex + offset) % total]
+  );
 
   return (
     <section className="section-padding" style={{ backgroundColor: "#FFFFFF" }}>
@@ -32,6 +30,7 @@ export default function SchoolLifeCarousel() {
 
           <div style={{ display: "flex", gap: "0.5rem" }}>
             <button
+              type="button"
               onClick={prev}
               className="btn btn-outline-primary btn-sm"
               style={{ width: "40px", height: "40px", padding: 0, borderRadius: "50%" }}
@@ -40,6 +39,7 @@ export default function SchoolLifeCarousel() {
               <Icon name="chevron-left" size={18} />
             </button>
             <button
+              type="button"
               onClick={next}
               className="btn btn-outline-primary btn-sm"
               style={{ width: "40px", height: "40px", padding: 0, borderRadius: "50%" }}
@@ -51,15 +51,13 @@ export default function SchoolLifeCarousel() {
         </div>
 
         <div
-          ref={containerRef}
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
             gap: "1.5rem",
-            transition: "transform 0.4s ease"
           }}
         >
-          {schoolLifeCards.map((item, idx) => (
+          {orderedCards.slice(0, 4).map((item) => (
             <div
               key={item.id}
               style={{
@@ -70,19 +68,11 @@ export default function SchoolLifeCarousel() {
                 border: "1px solid var(--color-border)",
                 display: "flex",
                 flexDirection: "column",
-                transition: "var(--transition)"
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = "translateY(-4px)";
-                e.currentTarget.style.boxShadow = "var(--shadow-md)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = "translateY(0)";
-                e.currentTarget.style.boxShadow = "var(--shadow-sm)";
+                transition: "var(--transition)",
               }}
             >
               <div style={{ position: "relative", height: "180px", overflow: "hidden" }}>
-                <img
+                <SafeImage
                   src={item.image}
                   alt={item.title}
                   style={{ width: "100%", height: "100%", objectFit: "cover" }}
@@ -98,7 +88,7 @@ export default function SchoolLifeCarousel() {
                     fontWeight: 700,
                     padding: "0.25rem 0.6rem",
                     borderRadius: "4px",
-                    backdropFilter: "blur(4px)"
+                    backdropFilter: "blur(4px)",
                   }}
                 >
                   {item.category}
@@ -121,7 +111,7 @@ export default function SchoolLifeCarousel() {
                       color: "var(--color-secondary)",
                       display: "inline-flex",
                       alignItems: "center",
-                      gap: "0.3rem"
+                      gap: "0.3rem",
                     }}
                   >
                     <span>View in Gallery</span>

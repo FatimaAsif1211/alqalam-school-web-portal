@@ -16,20 +16,23 @@ export async function GET() {
     await connectToDatabase();
 
     const [profile, announcements, events, galleryItems, admission] = await Promise.all([
-      SchoolProfile.findOne().sort({ createdAt: -1 }),
+      SchoolProfile.findOne().sort({ updatedAt: -1, createdAt: -1 }).lean(),
       Announcement.find({ status: "published" })
         .sort({ publishDate: -1, createdAt: -1 })
         .limit(3)
-        .select("title description image publishDate createdAt"),
+        .select("title description category image publishDate createdAt")
+        .lean(),
       EventModel.find({ status: "published" })
         .sort({ date: 1 })
         .limit(3)
-        .select("title description date location coverImage"),
+        .select("title description date location coverImage")
+        .lean(),
       Gallery.find({ status: "published" })
         .sort({ createdAt: -1 })
         .limit(6)
-        .select("title imageUrl category event"),
-      AdmissionInformation.findOne().sort({ createdAt: -1 }),
+        .select("title caption imageUrl category event")
+        .lean(),
+      AdmissionInformation.findOne().sort({ order: 1, createdAt: 1 }).lean(),
     ]);
 
     return successResponse(
@@ -43,11 +46,21 @@ export async function GET() {
               vision: profile.vision,
               leadershipMessage: profile.leadershipMessage,
               timings: profile.timings,
+              timingsSummer: profile.timingsSummer || "",
+              timingsWinter: profile.timingsWinter || "",
+              officeTimings: profile.officeTimings || "",
               contact: profile.contact,
               phone: profile.phone,
+              alternatePhone: profile.alternatePhone || "",
               email: profile.email,
+              admissionsEmail: profile.admissionsEmail || "",
               address: profile.address,
               logo: profile.logo,
+              tagline: profile.tagline || "",
+              motto: profile.motto || "",
+              affiliation: profile.affiliation || "",
+              mapUrl: profile.mapUrl || "",
+              mapEmbedUrl: profile.mapEmbedUrl || "",
             }
           : null,
         featuredAnnouncements: announcements,

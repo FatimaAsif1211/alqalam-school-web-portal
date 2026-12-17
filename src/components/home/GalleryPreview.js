@@ -3,29 +3,23 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/common/Icons";
-import { galleryItems } from "@/data/schoolData";
+import SafeImage from "@/components/common/SafeImage";
 
-export default function GalleryPreview() {
+export default function GalleryPreview({ galleryItems = [], loading = false }) {
   const [lightboxIndex, setLightboxIndex] = useState(null);
-
   const previewPhotos = galleryItems.slice(0, 5);
 
-  const openLightbox = (index) => {
-    setLightboxIndex(index);
-  };
-
-  const closeLightbox = () => {
-    setLightboxIndex(null);
-  };
+  const openLightbox = (index) => setLightboxIndex(index);
+  const closeLightbox = () => setLightboxIndex(null);
 
   const nextPhoto = () => {
-    if (lightboxIndex !== null) {
+    if (lightboxIndex !== null && previewPhotos.length > 0) {
       setLightboxIndex((lightboxIndex + 1) % previewPhotos.length);
     }
   };
 
   const prevPhoto = () => {
-    if (lightboxIndex !== null) {
+    if (lightboxIndex !== null && previewPhotos.length > 0) {
       setLightboxIndex((lightboxIndex - 1 + previewPhotos.length) % previewPhotos.length);
     }
   };
@@ -43,29 +37,35 @@ export default function GalleryPreview() {
           </Link>
         </div>
 
-        <div className="gallery-grid">
-          {previewPhotos.map((item, idx) => (
-            <div
-              key={item.id}
-              className="gallery-card"
-              onClick={() => openLightbox(idx)}
-              title={item.title}
-            >
-              <img
-                src={item.image}
-                alt={item.title}
-                className="gallery-img"
-              />
-              <span className="gallery-overlay-badge">{item.category}</span>
-            </div>
-          ))}
-        </div>
+        {loading ? (
+          <p style={{ fontSize: "0.9rem" }}>Loading gallery preview...</p>
+        ) : previewPhotos.length === 0 ? (
+          <p style={{ fontSize: "0.9rem" }}>No published gallery photographs yet.</p>
+        ) : (
+          <div className="gallery-grid">
+            {previewPhotos.map((item, idx) => (
+              <div
+                key={item._id || idx}
+                className="gallery-card"
+                onClick={() => openLightbox(idx)}
+                title={item.title || item.category}
+              >
+                <SafeImage
+                  src={item.imageUrl}
+                  alt={item.title || item.category || "School gallery photo"}
+                  className="gallery-img"
+                />
+                <span className="gallery-overlay-badge">{item.category}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Lightbox Modal */}
-      {lightboxIndex !== null && (
+      {lightboxIndex !== null && previewPhotos[lightboxIndex] && (
         <div className="lightbox-modal" onClick={closeLightbox}>
           <button
+            type="button"
             onClick={closeLightbox}
             className="lightbox-close-btn"
             aria-label="Close Lightbox"
@@ -74,6 +74,7 @@ export default function GalleryPreview() {
           </button>
 
           <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
               prevPhoto();
@@ -88,18 +89,20 @@ export default function GalleryPreview() {
             onClick={(e) => e.stopPropagation()}
             style={{ display: "flex", flexDirection: "column", alignItems: "center" }}
           >
-            <img
-              src={previewPhotos[lightboxIndex].image}
-              alt={previewPhotos[lightboxIndex].title}
+            <SafeImage
+              src={previewPhotos[lightboxIndex].imageUrl}
+              alt={previewPhotos[lightboxIndex].title || previewPhotos[lightboxIndex].category}
               className="lightbox-img"
             />
             <div className="lightbox-caption">
               <h4 style={{ color: "var(--color-accent)", fontSize: "1.1rem", marginBottom: "0.25rem" }}>
-                {previewPhotos[lightboxIndex].title}
+                {previewPhotos[lightboxIndex].title || previewPhotos[lightboxIndex].category}
               </h4>
-              <p style={{ color: "rgba(255, 255, 255, 0.8)", fontSize: "0.9rem" }}>
-                {previewPhotos[lightboxIndex].caption}
-              </p>
+              {(previewPhotos[lightboxIndex].caption || previewPhotos[lightboxIndex].event) && (
+                <p style={{ color: "rgba(255, 255, 255, 0.8)", fontSize: "0.9rem" }}>
+                  {previewPhotos[lightboxIndex].caption || previewPhotos[lightboxIndex].event}
+                </p>
+              )}
               <span style={{ fontSize: "0.8rem", color: "rgba(255,255,255,0.5)", marginTop: "0.5rem", display: "inline-block" }}>
                 Image {lightboxIndex + 1} of {previewPhotos.length}
               </span>
@@ -107,6 +110,7 @@ export default function GalleryPreview() {
           </div>
 
           <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
               nextPhoto();

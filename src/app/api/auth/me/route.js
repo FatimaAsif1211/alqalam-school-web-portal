@@ -1,6 +1,6 @@
 import { connectToDatabase } from "@/lib/db";
 import { User } from "@/models";
-import { requireAdminAuth, AuthError } from "@/lib/auth";
+import { requireActiveAdmin, AuthError } from "@/lib/auth";
 import {
   successResponse,
   errorResponse,
@@ -9,11 +9,12 @@ import {
 
 /**
  * Returns current authenticated admin profile.
+ * Rejects accounts with mustChangePassword: true or invalidated tokenVersion.
  * @param {Request} request
  */
 export async function GET(request) {
   try {
-    const admin = requireAdminAuth(request);
+    const admin = await requireActiveAdmin(request);
 
     await connectToDatabase();
 
@@ -28,6 +29,7 @@ export async function GET(request) {
         name: user.name,
         email: user.email,
         role: user.role,
+        mustChangePassword: Boolean(user.mustChangePassword),
         createdAt: user.createdAt,
       },
       "Current user profile retrieved"

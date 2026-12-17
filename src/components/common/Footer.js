@@ -1,12 +1,43 @@
-import React from "react";
+"use client";
+
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Icon, SchoolLogo } from "@/components/common/Icons";
-import { schoolProfile } from "@/data/schoolData";
+import { apiService } from "@/services/apiService";
 
-export default function Footer() {
+export default function Footer({ school: initialSchool = null }) {
+  const [school, setSchool] = useState(initialSchool);
+
+  useEffect(() => {
+    if (initialSchool) {
+      setSchool(initialSchool);
+      return;
+    }
+    let active = true;
+    apiService
+      .getPublicProfile()
+      .then((data) => {
+        if (active && data) setSchool(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [initialSchool]);
+
+  const schoolName = school?.name || "Al-Qalam Grammar School";
+  const campus = school?.campus || "Muhammadi Town, Arifwala Campus";
+  const tagline = school?.tagline || "Quality Education • Strong Values • Bright Future";
+  const intro =
+    school?.introduction ||
+    "Dedicated to delivering exemplary academic standards, strong character development, and modern facilities to cultivate responsible citizens.";
+  const address = school?.address || campus;
+  const email = school?.email || school?.contact || "info@alqalam.edu";
+  const phone = school?.phone || "Contact campus office";
+  const timings = school?.timings || school?.officeTimings || "Monday - Saturday: 8:00 AM - 1:30 PM";
+
   return (
     <footer className="main-footer">
-      {/* Decorative Gold & Gradient Top Strip */}
       <div className="footer-top-curve" />
 
       <div className="container">
@@ -14,14 +45,8 @@ export default function Footer() {
           {/* Column 1: School Identity & Tagline */}
           <div className="footer-brand-col">
             <SchoolLogo size="default" variant="dark" showText={true} />
-            <span className="footer-tagline-pill">
-              {schoolProfile.tagline}
-            </span>
-            <p className="footer-intro">
-              Al-Qalam Grammar School Arifwala is dedicated to delivering exemplary academic
-              standards, strong character development, and modern facilities to cultivate
-              future leaders and responsible citizens.
-            </p>
+            <span className="footer-tagline-pill">{tagline}</span>
+            <p className="footer-intro">{intro}</p>
           </div>
 
           {/* Column 2: Quick Links */}
@@ -35,6 +60,12 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/school-profile" className="footer-link">
+                  <Icon name="chevron-right" size={14} color="var(--color-accent)" />
+                  <span>School Profile</span>
+                </Link>
+              </li>
+              <li>
                 <Link href="/about" className="footer-link">
                   <Icon name="chevron-right" size={14} color="var(--color-accent)" />
                   <span>About School</span>
@@ -43,7 +74,7 @@ export default function Footer() {
               <li>
                 <Link href="/academics" className="footer-link">
                   <Icon name="chevron-right" size={14} color="var(--color-accent)" />
-                  <span>Academics & Syllabus</span>
+                  <span>Academics & Classes</span>
                 </Link>
               </li>
               <li>
@@ -55,22 +86,28 @@ export default function Footer() {
               <li>
                 <Link href="/admissions" className="footer-link">
                   <Icon name="chevron-right" size={14} color="var(--color-accent)" />
-                  <span>Admissions Info</span>
-                </Link>
-              </li>
-              <li>
-                <Link href="/contact" className="footer-link">
-                  <Icon name="chevron-right" size={14} color="var(--color-accent)" />
-                  <span>Contact School</span>
+                  <span>Admissions Guide</span>
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Column 3: Our Resources */}
+          {/* Column 3: Updates & Policies */}
           <div>
-            <h4 className="footer-col-title">Our Resources</h4>
+            <h4 className="footer-col-title">Updates & Media</h4>
             <ul className="footer-links-list">
+              <li>
+                <Link href="/announcements" className="footer-link">
+                  <Icon name="chevron-right" size={14} color="var(--color-accent)" />
+                  <span>Announcements</span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/events" className="footer-link">
+                  <Icon name="chevron-right" size={14} color="var(--color-accent)" />
+                  <span>School Events</span>
+                </Link>
+              </li>
               <li>
                 <Link href="/gallery" className="footer-link">
                   <Icon name="chevron-right" size={14} color="var(--color-accent)" />
@@ -78,21 +115,9 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/news-events" className="footer-link">
+                <Link href="/contact" className="footer-link">
                   <Icon name="chevron-right" size={14} color="var(--color-accent)" />
-                  <span>News & Events</span>
-                </Link>
-              </li>
-              <li>
-                <Link href="/about#profile" className="footer-link">
-                  <Icon name="chevron-right" size={14} color="var(--color-accent)" />
-                  <span>School Profile</span>
-                </Link>
-              </li>
-              <li>
-                <Link href="/admissions#faqs" className="footer-link">
-                  <Icon name="chevron-right" size={14} color="var(--color-accent)" />
-                  <span>Admission FAQs</span>
+                  <span>Contact School</span>
                 </Link>
               </li>
               <li>
@@ -110,7 +135,7 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Column 4: Contact Information */}
+          {/* Column 4: Dynamic Contact Information */}
           <div>
             <h4 className="footer-col-title">Contact Us</h4>
             <div className="footer-contact-list">
@@ -119,8 +144,9 @@ export default function Footer() {
                   <Icon name="map-pin" size={18} />
                 </span>
                 <span>
-                  Muhammadi Town, Arifwala Campus<br />
-                  District Pakpattan (Sahiwal Division)
+                  {campus}
+                  <br />
+                  {address}
                 </span>
               </div>
 
@@ -128,46 +154,38 @@ export default function Footer() {
                 <span className="footer-contact-icon">
                   <Icon name="mail" size={18} />
                 </span>
-                <span>{schoolProfile.email}</span>
+                <span>{email}</span>
               </div>
 
               <div className="footer-contact-item">
                 <span className="footer-contact-icon">
                   <Icon name="phone" size={18} />
                 </span>
-                <span>{schoolProfile.phone} / {schoolProfile.alternatePhone}</span>
+                <span>
+                  {phone}
+                  {school?.alternatePhone ? ` / ${school.alternatePhone}` : ""}
+                </span>
               </div>
 
               <div className="footer-contact-item">
                 <span className="footer-contact-icon">
                   <Icon name="clock" size={18} />
                 </span>
-                <span>Summer: 7:30 AM - 1:30 PM<br />Winter: 8:00 AM - 2:00 PM</span>
+                <span>{timings}</span>
               </div>
 
               <div className="footer-socials">
-                <a
-                  href={schoolProfile.socialLinks.facebook}
-                  target="_blank"
-                  rel="noreferrer"
+                <Link
+                  href="/contact"
                   className="footer-social-btn"
-                  title="Facebook"
+                  title="Contact & Location"
                 >
-                  <Icon name="facebook" size={16} />
-                </a>
-                <a
-                  href={schoolProfile.socialLinks.youtube}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="footer-social-btn"
-                  title="YouTube"
-                >
-                  <Icon name="youtube" size={16} />
-                </a>
+                  <Icon name="map-pin" size={16} />
+                </Link>
                 <Link
                   href="/admin/login"
                   className="footer-social-btn"
-                  title="Staff Portal Login"
+                  title="Administrator Portal Login"
                 >
                   <Icon name="settings" size={16} />
                 </Link>
@@ -176,15 +194,14 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Footer Bottom Bar */}
         <div className="footer-bottom-bar">
           <div className="footer-bottom-content">
-            <div>
-              © 2026 Al-Qalam Grammar School. All Rights Reserved.
-            </div>
+            <div>© 2026 {schoolName}. All Rights Reserved.</div>
 
-            <div className="footer-bottom-links">
+            <div className="footer-bottom-links" style={{ flexWrap: "wrap" }}>
               <Link href="/" className="footer-bottom-link">Home</Link>
+              <span>•</span>
+              <Link href="/school-profile" className="footer-bottom-link">Profile</Link>
               <span>•</span>
               <Link href="/about" className="footer-bottom-link">About</Link>
               <span>•</span>

@@ -1,8 +1,9 @@
 import { connectToDatabase } from "@/lib/db";
 import { SchoolProfile } from "@/models";
-import { requireAdminAuth, AuthError } from "@/lib/auth";
+import { requireActiveAdmin, AuthError } from "@/lib/auth";
 import { schoolProfileUpdateSchema } from "@/lib/validations/school-profile";
 import { sanitizeNoSqlInput } from "@/lib/sanitize";
+import { recordAuditLog } from "@/lib/audit";
 import {
   successResponse,
   errorResponse,
@@ -16,11 +17,11 @@ import {
  */
 export async function GET(request) {
   try {
-    requireAdminAuth(request);
+    await requireActiveAdmin(request);
 
     await connectToDatabase();
 
-    const profile = await SchoolProfile.findOne().sort({ createdAt: -1 });
+    const profile = await SchoolProfile.findOne().sort({ updatedAt: -1, createdAt: -1 });
     return successResponse(profile, "School profile retrieved successfully");
   } catch (error) {
     if (error instanceof AuthError) {
@@ -36,7 +37,7 @@ export async function GET(request) {
  */
 export async function PUT(request) {
   try {
-    requireAdminAuth(request);
+    const admin = await requireActiveAdmin(request);
 
     const rawBody = await request.json().catch(() => null);
     if (!rawBody || typeof rawBody !== "object") {
@@ -51,13 +52,13 @@ export async function PUT(request) {
 
     await connectToDatabase();
 
-    const existing = await SchoolProfile.findOne().sort({ createdAt: -1 });
+    const existing = await SchoolProfile.findOne().sort({ updatedAt: -1, createdAt: -1 });
     let updated;
 
     if (existing) {
       updated = await SchoolProfile.findByIdAndUpdate(
         existing._id,
-        { $set: parseResult.data },
+        { $set: { ...parseResult.data, updatedBy: admin.userId } },
         { new: true, runValidators: true }
       );
     } else {
@@ -65,8 +66,18 @@ export async function PUT(request) {
         name: "Al-Qalam Grammar School",
         campus: "Muhammadi Town Arifwala Campus",
         ...parseResult.data,
+        updatedBy: admin.userId,
       });
     }
+
+    await recordAuditLog({
+      admin,
+      action: "UPDATE",
+      resourceType: "SchoolProfile",
+      resourceId: updated._id,
+      resourceTitle: updated.name,
+      details: "Updated school profile and contact/location details",
+    });
 
     return successResponse(updated, "School profile updated successfully");
   } catch (error) {

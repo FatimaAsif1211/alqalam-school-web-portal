@@ -1,3 +1,6 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
 import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
 import HeroSlider from "@/components/home/HeroSlider";
@@ -9,40 +12,52 @@ import AnnouncementsEvents from "@/components/home/AnnouncementsEvents";
 import GalleryPreview from "@/components/home/GalleryPreview";
 import Testimonials from "@/components/home/Testimonials";
 import CallToAction from "@/components/home/CallToAction";
+import { apiService } from "@/services/apiService";
 
 export default function HomePage() {
+  const [homeData, setHomeData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    apiService
+      .getHomeSummary()
+      .then((data) => {
+        if (active) setHomeData(data);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const school = homeData?.school || null;
+
   return (
     <>
-      <Header />
+      <Header school={school} />
       <main>
-        {/* 1. Hero Slider */}
-        <HeroSlider />
-
-        {/* 2. Quick Access Floating Bar */}
+        <HeroSlider school={school} />
         <QuickAccess />
-
-        {/* 3. About School & Legacy */}
-        <AboutSection />
-
-        {/* 4. Academics & Admissions Dual Visual Cards */}
-        <DualBanners />
-
-        {/* 5. School Life Horizontal Carousel */}
+        <AboutSection school={school} />
+        <DualBanners admissionOverview={homeData?.admissionOverview || null} />
         <SchoolLifeCarousel />
-
-        {/* 6. Announcements & Upcoming Events with Courtyard Photo */}
-        <AnnouncementsEvents />
-
-        {/* 7. Gallery Preview with Lightbox */}
-        <GalleryPreview />
-
-        {/* 8. Parent & Alumni Feedback */}
+        <AnnouncementsEvents
+          announcements={homeData?.featuredAnnouncements || []}
+          events={homeData?.upcomingEvents || []}
+          loading={loading}
+        />
+        <GalleryPreview
+          galleryItems={homeData?.galleryPreview || []}
+          loading={loading}
+        />
         <Testimonials />
-
-        {/* 9. Final Admissions / Contact Call To Action Banner */}
-        <CallToAction />
+        <CallToAction school={school} />
       </main>
-      <Footer />
+      <Footer school={school} />
     </>
   );
 }

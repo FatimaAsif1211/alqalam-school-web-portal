@@ -1,366 +1,573 @@
-import {
-  schoolProfile,
-  heroSlides,
-  announcements as initialAnnouncements,
-  upcomingEvents as initialEvents,
-  galleryItems as initialGallery,
-  facultyMembers as initialFaculty,
-  academicPrograms as initialClasses,
-  admissionInfo as initialAdmissions,
-  testimonials
-} from "@/data/schoolData";
+const AUTH_STORAGE_KEY = "aq_admin_session";
 
-// Storage keys
-const STORAGE_KEYS = {
-  ANNOUNCEMENTS: "aq_announcements",
-  EVENTS: "aq_events",
-  GALLERY: "aq_gallery",
-  FACULTY: "aq_faculty",
-  CLASSES: "aq_classes",
-  PROFILE: "aq_profile",
-  MESSAGES: "aq_messages",
-  ADMISSIONS: "aq_admissions",
-  SLIDES: "aq_slides",
-  AUTH: "aq_admin_session"
-};
-
-// Safe local storage helpers (works in SSR and client)
-function getStorage(key, defaultValue) {
-  if (typeof window === "undefined") return defaultValue;
+function getStoredSession() {
+  if (typeof window === "undefined") return null;
   try {
-    const item = localStorage.getItem(key);
-    return item ? JSON.parse(item) : defaultValue;
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed?.token) return null;
+    if (parsed.expiresAt && Date.now() >= new Date(parsed.expiresAt).getTime()) {
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+      return null;
+    }
+    return parsed;
   } catch {
-    return defaultValue;
+    return null;
   }
 }
 
-function setStorage(key, value) {
+function setStoredSession(session) {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {}
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
+  } catch {
+    // ignore storage quota issues
+  }
+}
+
+function clearStoredSession() {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.removeItem(AUTH_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+function buildQuery(params = {}) {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== null && String(v).trim() !== "") {
+      qs.set(k, String(v));
+    }
+  }
+  const str = qs.toString();
+  return str ? `?${str}` : "";
+}
+
+async function requestJson(url, options = {}, { auth = false } = {}) {
+  const headers = {
+    ...(options.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
+    ...(options.headers || {}),
+  };
+
+  if (auth) {
+    const session = getStoredSession();
+    if (!session?.token) {
+      const err = new Error("Your administrator session has expired. Please log in again.");
+      err.status = 401;
+      throw err;
+    }
+    headers.Authorization = `Bearer ${session.token}`;
+  }
+
+  const res = await fetch(url, {
+    ...options,
+    headers,
+    cache: "no-store",
+  });
+
+  let json = null;
+  try {
+    json = await res.json();
+  } catch {
+    json = null;
+  }
+
+  if (auth && res.status === 401) {
+    clearStoredSession();
+  }
+
+  if (!res.ok || !json?.success) {
+    const err = new Error(
+      json?.message || `Request failed with status ${res.status}`
+    );
+    err.status = res.status;
+    err.errors = json?.errors || [];
+    throw err;
+  }
+
+  return json;
 }
 
 export const apiService = {
-  // Announcements
-  getAnnouncements: async () => {
-    try {
-      const res = await fetch("/api/public/announcements");
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success && json.data?.length) return json.data;
-      }
-    } catch {}
-    return getStorage(STORAGE_KEYS.ANNOUNCEMENTS, initialAnnouncements);
+  // ---------------- PUBLIC READ-ONLY APIs ----------------
+  getHomeSummary: async () => {
+    const json = await requestJson("/api/public/home");
+    return json.data;
   },
 
-  createAnnouncement: async (item) => {
-    const items = getStorage(STORAGE_KEYS.ANNOUNCEMENTS, initialAnnouncements);
-    const newItem = {
-      id: "ann-" + Date.now(),
-      date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
-      status: "published",
-      ...item
-    };
-    const updated = [newItem, ...items];
-    setStorage(STORAGE_KEYS.ANNOUNCEMENTS, updated);
-    return newItem;
+  getPublicProfile: async () => {
+    const json = await requestJson("/api/public/profile");
+    return json.data;
   },
 
-  updateAnnouncement: async (id, updates) => {
-    const items = getStorage(STORAGE_KEYS.ANNOUNCEMENTS, initialAnnouncements);
-    const updated = items.map((a) => (a.id === id ? { ...a, ...updates } : a));
-    setStorage(STORAGE_KEYS.ANNOUNCEMENTS, updated);
-    return updated.find((a) => a.id === id);
+  getPublicAbout: async () => {
+    const json = await requestJson("/api/public/about");
+    return json.data || [];
   },
 
-  deleteAnnouncement: async (id) => {
-    const items = getStorage(STORAGE_KEYS.ANNOUNCEMENTS, initialAnnouncements);
-    const updated = items.filter((a) => a.id !== id);
-    setStorage(STORAGE_KEYS.ANNOUNCEMENTS, updated);
-    return true;
+  getPublicClasses: async (params = {}) => {
+    const json = await requestJson(`/api/public/classes${buildQuery(params)}`);
+    return json.data || [];
   },
 
-  // Events
-  getEvents: async () => {
-    try {
-      const res = await fetch("/api/public/events");
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success && json.data?.length) return json.data;
-      }
-    } catch {}
-    return getStorage(STORAGE_KEYS.EVENTS, initialEvents);
+  getPublicFaculty: async (params = {}) => {
+    const json = await requestJson(`/api/public/faculty${buildQuery(params)}`);
+    return json.data || [];
   },
 
-  createEvent: async (item) => {
-    const items = getStorage(STORAGE_KEYS.EVENTS, initialEvents);
-    const newItem = {
-      id: "evt-" + Date.now(),
-      status: "published",
-      type: "upcoming",
-      ...item
-    };
-    const updated = [newItem, ...items];
-    setStorage(STORAGE_KEYS.EVENTS, updated);
-    return newItem;
+  getPublicAdmissions: async () => {
+    const json = await requestJson("/api/public/admissions");
+    return json.data;
   },
 
-  updateEvent: async (id, updates) => {
-    const items = getStorage(STORAGE_KEYS.EVENTS, initialEvents);
-    const updated = items.map((e) => (e.id === id ? { ...e, ...updates } : e));
-    setStorage(STORAGE_KEYS.EVENTS, updated);
-    return updated.find((e) => e.id === id);
+  getPublicAnnouncements: async (params = {}) => {
+    const json = await requestJson(`/api/public/announcements${buildQuery(params)}`);
+    return { items: json.data || [], meta: json.meta };
   },
 
-  deleteEvent: async (id) => {
-    const items = getStorage(STORAGE_KEYS.EVENTS, initialEvents);
-    const updated = items.filter((e) => e.id !== id);
-    setStorage(STORAGE_KEYS.EVENTS, updated);
-    return true;
+  getPublicEvents: async (params = {}) => {
+    const json = await requestJson(`/api/public/events${buildQuery(params)}`);
+    return { items: json.data || [], meta: json.meta };
   },
 
-  // Gallery
-  getGallery: async () => {
-    try {
-      const res = await fetch("/api/public/gallery");
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success && json.data?.length) return json.data;
-      }
-    } catch {}
-    return getStorage(STORAGE_KEYS.GALLERY, initialGallery);
-  },
-
-  createGalleryItem: async (item) => {
-    const items = getStorage(STORAGE_KEYS.GALLERY, initialGallery);
-    const newItem = {
-      id: "gal-" + Date.now(),
-      image: item.image || "/images/gallery-building.jpg",
-      status: "published",
-      ...item
-    };
-    const updated = [newItem, ...items];
-    setStorage(STORAGE_KEYS.GALLERY, updated);
-    return newItem;
-  },
-
-  deleteGalleryItem: async (id) => {
-    const items = getStorage(STORAGE_KEYS.GALLERY, initialGallery);
-    const updated = items.filter((g) => g.id !== id);
-    setStorage(STORAGE_KEYS.GALLERY, updated);
-    return true;
-  },
-
-  // Faculty
-  getFaculty: async () => {
-    try {
-      const res = await fetch("/api/public/faculty");
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success && json.data?.length) return json.data;
-      }
-    } catch {}
-    return getStorage(STORAGE_KEYS.FACULTY, initialFaculty);
-  },
-
-  createFaculty: async (item) => {
-    const items = getStorage(STORAGE_KEYS.FACULTY, initialFaculty);
-    const newItem = {
-      id: "fac-" + Date.now(),
-      ...item
-    };
-    const updated = [...items, newItem];
-    setStorage(STORAGE_KEYS.FACULTY, updated);
-    return newItem;
-  },
-
-  updateFaculty: async (id, updates) => {
-    const items = getStorage(STORAGE_KEYS.FACULTY, initialFaculty);
-    const updated = items.map((f) => (f.id === id ? { ...f, ...updates } : f));
-    setStorage(STORAGE_KEYS.FACULTY, updated);
-    return updated.find((f) => f.id === id);
-  },
-
-  deleteFaculty: async (id) => {
-    const items = getStorage(STORAGE_KEYS.FACULTY, initialFaculty);
-    const updated = items.filter((f) => f.id !== id);
-    setStorage(STORAGE_KEYS.FACULTY, updated);
-    return true;
-  },
-
-  // Classes
-  getClasses: async () => {
-    try {
-      const res = await fetch("/api/public/classes");
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success && json.data?.length) return json.data;
-      }
-    } catch {}
-    return getStorage(STORAGE_KEYS.CLASSES, initialClasses);
-  },
-
-  createClass: async (item) => {
-    const items = getStorage(STORAGE_KEYS.CLASSES, initialClasses);
-    const newItem = {
-      id: "prog-" + Date.now(),
-      ...item
-    };
-    const updated = [...items, newItem];
-    setStorage(STORAGE_KEYS.CLASSES, updated);
-    return newItem;
-  },
-
-  deleteClass: async (id) => {
-    const items = getStorage(STORAGE_KEYS.CLASSES, initialClasses);
-    const updated = items.filter((c) => c.id !== id);
-    setStorage(STORAGE_KEYS.CLASSES, updated);
-    return true;
-  },
-
-  // Contact Messages & Admission Enquiries
-  submitContact: async (formData) => {
-    const messages = getStorage(STORAGE_KEYS.MESSAGES, []);
-    const newMessage = {
-      id: "msg-" + Date.now(),
-      date: new Date().toISOString(),
-      status: "unread",
-      type: formData.applyingClass ? "Admission Enquiry" : "General Contact",
-      ...formData
-    };
-    try {
-      await fetch("/api/public/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData)
-      });
-    } catch {}
-    setStorage(STORAGE_KEYS.MESSAGES, [newMessage, ...messages]);
-    return { success: true, message: "Thank you! Your enquiry has been received." };
-  },
-
-  getMessages: async () => {
-    return getStorage(STORAGE_KEYS.MESSAGES, [
-      {
-        id: "msg-101",
-        name: "Muhammad Tariq",
-        email: "tariq.m@gmail.com",
-        phone: "0300-1234567",
-        studentName: "Ali Tariq",
-        applyingClass: "Grade 6",
-        message: "Requesting details regarding admission process, fee structure, and entrance test syllabus for Grade 6.",
-        date: new Date(Date.now() - 3600000 * 24).toISOString(),
-        status: "unread",
-        type: "Admission Enquiry"
-      },
-      {
-        id: "msg-102",
-        name: "Mrs. Zunaira Imran",
-        email: "zunaira.i@yahoo.com",
-        phone: "0312-9876543",
-        message: "Would like to schedule an in-person meeting with the principal regarding Montessori wing facilities.",
-        date: new Date(Date.now() - 3600000 * 48).toISOString(),
-        status: "read",
-        type: "General Contact"
-      }
-    ]);
-  },
-
-  markMessageRead: async (id) => {
-    const msgs = await apiService.getMessages();
-    const updated = msgs.map((m) => (m.id === id ? { ...m, status: "read" } : m));
-    setStorage(STORAGE_KEYS.MESSAGES, updated);
-    return updated;
-  },
-
-  deleteMessage: async (id) => {
-    const msgs = await apiService.getMessages();
-    const updated = msgs.filter((m) => m.id !== id);
-    setStorage(STORAGE_KEYS.MESSAGES, updated);
-    return updated;
-  },
-
-  // School Profile & Settings
-  getProfile: async () => {
-    return getStorage(STORAGE_KEYS.PROFILE, schoolProfile);
-  },
-
-  updateProfile: async (updates) => {
-    const current = getStorage(STORAGE_KEYS.PROFILE, schoolProfile);
-    const updated = { ...current, ...updates };
-    setStorage(STORAGE_KEYS.PROFILE, updated);
-    return updated;
-  },
-
-  // Hero Slides
-  getHeroSlides: async () => {
-    return getStorage(STORAGE_KEYS.SLIDES, heroSlides);
-  },
-
-  updateHeroSlide: async (id, updates) => {
-    const slides = getStorage(STORAGE_KEYS.SLIDES, heroSlides);
-    const updated = slides.map((s) => (s.id === id ? { ...s, ...updates } : s));
-    setStorage(STORAGE_KEYS.SLIDES, updated);
-    return updated;
-  },
-
-  // Admin Auth Helpers
-  loginAdmin: async (email, password) => {
-    // If backend login succeeds:
-    try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password })
-      });
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success && json.data?.token) {
-          const session = {
-            token: json.data.token,
-            user: json.data.user || { name: "Administrator", email, role: "admin" }
-          };
-          setStorage(STORAGE_KEYS.AUTH, session);
-          return { success: true, session };
-        }
-      }
-    } catch {}
-
-    // Resilient fallback authentication for prototype demo:
-    // Any valid email with matching admin password or demo login
-    if (
-      (email.toLowerCase().includes("admin") && password.length >= 6) ||
-      password === "admin123" ||
-      password.length >= 12
-    ) {
-      const session = {
-        token: "demo_jwt_token_" + Date.now(),
-        user: {
-          name: "School Administrator",
-          email: email || "admin1@alqalam.edu.pk",
-          role: "admin"
-        }
-      };
-      setStorage(STORAGE_KEYS.AUTH, session);
-      return { success: true, session };
-    }
-
+  getPublicGallery: async (params = {}) => {
+    const json = await requestJson(`/api/public/gallery${buildQuery(params)}`);
     return {
-      success: false,
-      message: "Invalid email or password. Use admin1@alqalam.edu with password (min 6 chars)."
+      items: json.data?.items || [],
+      categories: json.data?.categories || [],
+      meta: json.meta,
     };
+  },
+
+  submitContact: async (formData) => {
+    const json = await requestJson("/api/public/contact", {
+      method: "POST",
+      body: JSON.stringify(formData),
+    });
+    return json;
+  },
+
+  // ---------------- AUTHENTICATION ----------------
+  loginAdmin: async (email, password) => {
+    try {
+      const json = await requestJson("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      });
+
+      if (json.data?.requiresPasswordSetup) {
+        clearStoredSession();
+        return {
+          success: true,
+          requiresPasswordSetup: true,
+          message: json.message,
+        };
+      }
+
+      const session = {
+        token: json.data.token,
+        expiresAt:
+          json.data.expiresAt ||
+          new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+        user: json.data.user,
+      };
+      setStoredSession(session);
+      return { success: true, session };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.message || "Invalid email or password.",
+        errors: error.errors || [],
+      };
+    }
+  },
+
+  forgotPassword: async (email) => {
+    const json = await requestJson("/api/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    });
+    return json;
+  },
+
+  verifyResetToken: async (token, purpose) => {
+    const qs = buildQuery({ token, purpose });
+    const json = await requestJson(`/api/auth/verify-reset-token${qs}`);
+    return json.data;
+  },
+
+  completePasswordSetup: async ({ token, purpose, newPassword, confirmPassword }) => {
+    const json = await requestJson("/api/auth/complete-password-setup", {
+      method: "POST",
+      body: JSON.stringify({ token, purpose, newPassword, confirmPassword }),
+    });
+    clearStoredSession();
+    return json;
   },
 
   getAdminSession: () => {
-    return getStorage(STORAGE_KEYS.AUTH, null);
+    return getStoredSession();
   },
 
-  logoutAdmin: () => {
-    if (typeof window !== "undefined") {
-      localStorage.removeItem(STORAGE_KEYS.AUTH);
+  verifyAdminSession: async () => {
+    const session = getStoredSession();
+    if (!session?.token) return { valid: false, user: null };
+    try {
+      const json = await requestJson("/api/auth/me", { method: "GET" }, { auth: true });
+      const updated = { ...session, user: json.data };
+      setStoredSession(updated);
+      return { valid: true, user: json.data, session: updated };
+    } catch {
+      clearStoredSession();
+      return { valid: false, user: null };
     }
+  },
+
+  logoutAdmin: async () => {
+    const session = getStoredSession();
+    if (session?.token) {
+      try {
+        await fetch("/api/auth/logout", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${session.token}` },
+        });
+      } catch {
+        // Ignore network errors on logout; clear client session anyway
+      }
+    }
+    clearStoredSession();
     return true;
-  }
+  },
+
+  changePassword: async (currentPassword, newPassword, confirmPassword) => {
+    const json = await requestJson(
+      "/api/auth/change-password",
+      {
+        method: "PATCH",
+        body: JSON.stringify({
+          currentPassword,
+          newPassword,
+          ...(confirmPassword !== undefined ? { confirmPassword } : {}),
+        }),
+      },
+      { auth: true }
+    );
+    if (json.data?.reauthRequired) {
+      clearStoredSession();
+    }
+    return json;
+  },
+
+  // ---------------- ADMIN DASHBOARD & AUDIT ----------------
+  getDashboardSummary: async () => {
+    const json = await requestJson("/api/admin/dashboard", {}, { auth: true });
+    return json.data;
+  },
+
+  getAuditLogs: async (params = {}) => {
+    const json = await requestJson(`/api/admin/audit-logs${buildQuery(params)}`, {}, { auth: true });
+    return { items: json.data || [], meta: json.meta };
+  },
+
+  // ---------------- ADMIN SCHOOL PROFILE ----------------
+  getAdminProfile: async () => {
+    const json = await requestJson("/api/admin/profile", {}, { auth: true });
+    return json.data;
+  },
+
+  updateAdminProfile: async (updates) => {
+    const json = await requestJson(
+      "/api/admin/profile",
+      {
+        method: "PUT",
+        body: JSON.stringify(updates),
+      },
+      { auth: true }
+    );
+    return json.data;
+  },
+
+  // ---------------- ADMIN ABOUT ----------------
+  getAdminAbout: async (params = {}) => {
+    const json = await requestJson(`/api/admin/about${buildQuery(params)}`, {}, { auth: true });
+    return json.data || [];
+  },
+
+  createAbout: async (item) => {
+    const json = await requestJson(
+      "/api/admin/about",
+      { method: "POST", body: JSON.stringify(item) },
+      { auth: true }
+    );
+    return json.data;
+  },
+
+  updateAbout: async (id, updates) => {
+    const json = await requestJson(
+      `/api/admin/about/${id}`,
+      { method: "PUT", body: JSON.stringify(updates) },
+      { auth: true }
+    );
+    return json.data;
+  },
+
+  deleteAbout: async (id) => {
+    const json = await requestJson(`/api/admin/about/${id}`, { method: "DELETE" }, { auth: true });
+    return json.data;
+  },
+
+  // ---------------- ADMIN ADMISSIONS ----------------
+  getAdminAdmissions: async (params = {}) => {
+    const json = await requestJson(`/api/admin/admissions${buildQuery(params)}`, {}, { auth: true });
+    return json.data || [];
+  },
+
+  createAdmission: async (item) => {
+    const json = await requestJson(
+      "/api/admin/admissions",
+      { method: "POST", body: JSON.stringify(item) },
+      { auth: true }
+    );
+    return json.data;
+  },
+
+  updateAdmission: async (id, updates) => {
+    const json = await requestJson(
+      `/api/admin/admissions/${id}`,
+      { method: "PUT", body: JSON.stringify(updates) },
+      { auth: true }
+    );
+    return json.data;
+  },
+
+  deleteAdmission: async (id) => {
+    const json = await requestJson(`/api/admin/admissions/${id}`, { method: "DELETE" }, { auth: true });
+    return json.data;
+  },
+
+  // ---------------- ADMIN CLASSES ----------------
+  getAdminClasses: async (params = {}) => {
+    const json = await requestJson(`/api/admin/classes${buildQuery({ limit: 50, ...params })}`, {}, { auth: true });
+    return json.data || [];
+  },
+
+  createClass: async (item) => {
+    const json = await requestJson(
+      "/api/admin/classes",
+      { method: "POST", body: JSON.stringify(item) },
+      { auth: true }
+    );
+    return json.data;
+  },
+
+  updateClass: async (id, updates) => {
+    const json = await requestJson(
+      `/api/admin/classes/${id}`,
+      { method: "PUT", body: JSON.stringify(updates) },
+      { auth: true }
+    );
+    return json.data;
+  },
+
+  deleteClass: async (id) => {
+    const json = await requestJson(`/api/admin/classes/${id}`, { method: "DELETE" }, { auth: true });
+    return json.data;
+  },
+
+  // ---------------- ADMIN FACULTY ----------------
+  getAdminFaculty: async (params = {}) => {
+    const json = await requestJson(`/api/admin/faculty${buildQuery({ limit: 50, ...params })}`, {}, { auth: true });
+    return json.data || [];
+  },
+
+  createFaculty: async (item) => {
+    const json = await requestJson(
+      "/api/admin/faculty",
+      { method: "POST", body: JSON.stringify(item) },
+      { auth: true }
+    );
+    return json.data;
+  },
+
+  updateFaculty: async (id, updates) => {
+    const json = await requestJson(
+      `/api/admin/faculty/${id}`,
+      { method: "PUT", body: JSON.stringify(updates) },
+      { auth: true }
+    );
+    return json.data;
+  },
+
+  deleteFaculty: async (id) => {
+    const json = await requestJson(`/api/admin/faculty/${id}`, { method: "DELETE" }, { auth: true });
+    return json.data;
+  },
+
+  // ---------------- ADMIN ANNOUNCEMENTS ----------------
+  getAdminAnnouncements: async (params = {}) => {
+    const json = await requestJson(`/api/admin/announcements${buildQuery({ limit: 50, ...params })}`, {}, { auth: true });
+    return json.data || [];
+  },
+
+  createAnnouncement: async (item) => {
+    const json = await requestJson(
+      "/api/admin/announcements",
+      { method: "POST", body: JSON.stringify(item) },
+      { auth: true }
+    );
+    return json.data;
+  },
+
+  updateAnnouncement: async (id, updates) => {
+    const json = await requestJson(
+      `/api/admin/announcements/${id}`,
+      { method: "PUT", body: JSON.stringify(updates) },
+      { auth: true }
+    );
+    return json.data;
+  },
+
+  deleteAnnouncement: async (id) => {
+    const json = await requestJson(`/api/admin/announcements/${id}`, { method: "DELETE" }, { auth: true });
+    return json.data;
+  },
+
+  publishAnnouncement: async (id) => {
+    const json = await requestJson(`/api/admin/announcements/${id}/publish`, { method: "PATCH" }, { auth: true });
+    return json.data;
+  },
+
+  unpublishAnnouncement: async (id) => {
+    const json = await requestJson(`/api/admin/announcements/${id}/unpublish`, { method: "PATCH" }, { auth: true });
+    return json.data;
+  },
+
+  // ---------------- ADMIN EVENTS ----------------
+  getAdminEvents: async (params = {}) => {
+    const json = await requestJson(`/api/admin/events${buildQuery({ limit: 50, ...params })}`, {}, { auth: true });
+    return json.data || [];
+  },
+
+  createEvent: async (item) => {
+    const json = await requestJson(
+      "/api/admin/events",
+      { method: "POST", body: JSON.stringify(item) },
+      { auth: true }
+    );
+    return json.data;
+  },
+
+  updateEvent: async (id, updates) => {
+    const json = await requestJson(
+      `/api/admin/events/${id}`,
+      { method: "PUT", body: JSON.stringify(updates) },
+      { auth: true }
+    );
+    return json.data;
+  },
+
+  deleteEvent: async (id) => {
+    const json = await requestJson(`/api/admin/events/${id}`, { method: "DELETE" }, { auth: true });
+    return json.data;
+  },
+
+  publishEvent: async (id) => {
+    const json = await requestJson(`/api/admin/events/${id}/publish`, { method: "PATCH" }, { auth: true });
+    return json.data;
+  },
+
+  unpublishEvent: async (id) => {
+    const json = await requestJson(`/api/admin/events/${id}/unpublish`, { method: "PATCH" }, { auth: true });
+    return json.data;
+  },
+
+  // ---------------- ADMIN GALLERY ----------------
+  getAdminGallery: async (params = {}) => {
+    const json = await requestJson(`/api/admin/gallery${buildQuery({ limit: 50, ...params })}`, {}, { auth: true });
+    return {
+      items: json.data?.items || [],
+      categories: json.data?.categories || [],
+    };
+  },
+
+  createGalleryItem: async (item) => {
+    const json = await requestJson(
+      "/api/admin/gallery",
+      { method: "POST", body: JSON.stringify(item) },
+      { auth: true }
+    );
+    return json.data;
+  },
+
+  updateGalleryItem: async (id, updates) => {
+    const json = await requestJson(
+      `/api/admin/gallery/${id}`,
+      { method: "PUT", body: JSON.stringify(updates) },
+      { auth: true }
+    );
+    return json.data;
+  },
+
+  deleteGalleryItem: async (id) => {
+    const json = await requestJson(`/api/admin/gallery/${id}`, { method: "DELETE" }, { auth: true });
+    return json.data;
+  },
+
+  publishGalleryItem: async (id) => {
+    const json = await requestJson(`/api/admin/gallery/${id}/publish`, { method: "PATCH" }, { auth: true });
+    return json.data;
+  },
+
+  unpublishGalleryItem: async (id) => {
+    const json = await requestJson(`/api/admin/gallery/${id}/unpublish`, { method: "PATCH" }, { auth: true });
+    return json.data;
+  },
+
+  // ---------------- ADMIN MESSAGES ----------------
+  getAdminMessages: async (params = {}) => {
+    const json = await requestJson(`/api/admin/messages${buildQuery({ limit: 50, ...params })}`, {}, { auth: true });
+    return {
+      messages: json.data?.messages || [],
+      unreadCount: json.data?.unreadCount || 0,
+      meta: json.meta,
+    };
+  },
+
+  markMessageStatus: async (id, isRead) => {
+    const json = await requestJson(
+      `/api/admin/messages/${id}`,
+      { method: "PATCH", body: JSON.stringify({ isRead }) },
+      { auth: true }
+    );
+    return json.data;
+  },
+
+  deleteMessage: async (id) => {
+    const json = await requestJson(`/api/admin/messages/${id}`, { method: "DELETE" }, { auth: true });
+    return json.data;
+  },
+
+  // ---------------- CLOUDINARY MEDIA UPLOAD ----------------
+  uploadImage: async (file) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const json = await requestJson(
+      "/api/admin/upload",
+      { method: "POST", body: formData },
+      { auth: true }
+    );
+    return json.data;
+  },
+
+  deleteUploadedImage: async (publicId) => {
+    const json = await requestJson(
+      `/api/admin/upload?publicId=${encodeURIComponent(publicId)}`,
+      { method: "DELETE" },
+      { auth: true }
+    );
+    return json.data;
+  },
 };

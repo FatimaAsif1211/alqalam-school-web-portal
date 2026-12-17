@@ -1,8 +1,9 @@
 import { connectToDatabase } from "@/lib/db";
 import { Announcement } from "@/models";
-import { requireAdminAuth, AuthError } from "@/lib/auth";
+import { requireActiveAdmin, AuthError } from "@/lib/auth";
 import { announcementUpdateSchema } from "@/lib/validations/announcement";
 import { sanitizeNoSqlInput, isValidObjectId } from "@/lib/sanitize";
+import { recordAuditLog } from "@/lib/audit";
 import {
   successResponse,
   errorResponse,
@@ -17,7 +18,7 @@ import {
  */
 export async function GET(request, context) {
   try {
-    requireAdminAuth(request);
+    await requireActiveAdmin(request);
     const { id } = await context.params;
 
     if (!isValidObjectId(id)) {
@@ -26,7 +27,10 @@ export async function GET(request, context) {
 
     await connectToDatabase();
 
-    const record = await Announcement.findById(id).populate("createdBy", "name email");
+    const record = await Announcement.findById(id)
+      .populate("createdBy", "name email")
+      .populate("updatedBy", "name email")
+      .populate("publishedBy", "name email");
     if (!record) {
       return errorResponse("Announcement not found", 404);
     }
@@ -47,7 +51,7 @@ export async function GET(request, context) {
  */
 export async function PUT(request, context) {
   try {
-    requireAdminAuth(request);
+    const admin = await requireActiveAdmin(request);
     const { id } = await context.params;
 
     if (!isValidObjectId(id)) {
@@ -67,15 +71,33 @@ export async function PUT(request, context) {
 
     await connectToDatabase();
 
+    const updateFields = {
+      ...parseResult.data,
+      updatedBy: admin.userId,
+    };
+    if (parseResult.data.status === "published") {
+      updateFields.publishedAt = new Date();
+      updateFields.publishedBy = admin.userId;
+    }
+
     const updated = await Announcement.findByIdAndUpdate(
       id,
-      { $set: parseResult.data },
+      { $set: updateFields },
       { new: true, runValidators: true }
     );
 
     if (!updated) {
       return errorResponse("Announcement not found", 404);
     }
+
+    await recordAuditLog({
+      admin,
+      action: "UPDATE",
+      resourceType: "Announcement",
+      resourceId: updated._id,
+      resourceTitle: updated.title,
+      details: `Updated announcement (status: ${updated.status})`,
+    });
 
     return successResponse(updated, "Announcement updated successfully");
   } catch (error) {
@@ -93,7 +115,7 @@ export async function PUT(request, context) {
  */
 export async function DELETE(request, context) {
   try {
-    requireAdminAuth(request);
+    const admin = await requireActiveAdmin(request);
     const { id } = await context.params;
 
     if (!isValidObjectId(id)) {
@@ -106,6 +128,15 @@ export async function DELETE(request, context) {
     if (!deleted) {
       return errorResponse("Announcement not found", 404);
     }
+
+    await recordAuditLog({
+      admin,
+      action: "DELETE",
+      resourceType: "Announcement",
+      resourceId: id,
+      resourceTitle: deleted.title,
+      details: "Deleted announcement",
+    });
 
     return successResponse(
       { id, deleted: true },

@@ -1,6 +1,6 @@
 import { connectToDatabase } from "@/lib/db";
 import { AdmissionInformation } from "@/models";
-import { requireAdminAuth, AuthError } from "@/lib/auth";
+import { requireActiveAdmin, AuthError } from "@/lib/auth";
 import { admissionUpdateSchema } from "@/lib/validations/admission";
 import { sanitizeNoSqlInput, isValidObjectId } from "@/lib/sanitize";
 import {
@@ -17,7 +17,7 @@ import {
  */
 export async function GET(request, context) {
   try {
-    requireAdminAuth(request);
+    await requireActiveAdmin(request);
     const { id } = await context.params;
 
     if (!isValidObjectId(id)) {
@@ -47,7 +47,7 @@ export async function GET(request, context) {
  */
 export async function PUT(request, context) {
   try {
-    requireAdminAuth(request);
+    await requireActiveAdmin(request);
     const { id } = await context.params;
 
     if (!isValidObjectId(id)) {
@@ -93,7 +93,7 @@ export async function PUT(request, context) {
  */
 export async function DELETE(request, context) {
   try {
-    requireAdminAuth(request);
+    await requireActiveAdmin(request);
     const { id } = await context.params;
 
     if (!isValidObjectId(id)) {

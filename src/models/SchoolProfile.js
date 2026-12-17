@@ -52,6 +52,60 @@ const schoolProfileSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    alternatePhone: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    admissionsEmail: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    tagline: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    motto: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    affiliation: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    officeTimings: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    timingsSummer: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    timingsWinter: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    mapUrl: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    mapEmbedUrl: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    updatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
   },
   {
     collection: "schoolprofiles",

@@ -1,8 +1,9 @@
 import { connectToDatabase } from "@/lib/db";
 import { Faculty } from "@/models";
-import { requireAdminAuth, AuthError } from "@/lib/auth";
+import { requireActiveAdmin, AuthError } from "@/lib/auth";
 import { facultyCreateSchema } from "@/lib/validations/faculty";
 import { sanitizeNoSqlInput, escapeRegex } from "@/lib/sanitize";
+import { recordAuditLog } from "@/lib/audit";
 import {
   successResponse,
   errorResponse,
@@ -17,7 +18,7 @@ import {
  */
 export async function GET(request) {
   try {
-    requireAdminAuth(request);
+    await requireActiveAdmin(request);
 
     const { searchParams } = new URL(request.url);
     const subject = searchParams.get("subject");
@@ -72,7 +73,7 @@ export async function GET(request) {
  */
 export async function POST(request) {
   try {
-    const admin = requireAdminAuth(request);
+    const admin = await requireActiveAdmin(request);
 
     const rawBody = await request.json().catch(() => null);
     if (!rawBody || typeof rawBody !== "object") {
@@ -90,6 +91,16 @@ export async function POST(request) {
     const created = await Faculty.create({
       ...parseResult.data,
       userId: parseResult.data.userId || admin.userId,
+      updatedBy: admin.userId,
+    });
+
+    await recordAuditLog({
+      admin,
+      action: "CREATE",
+      resourceType: "Faculty",
+      resourceId: created._id,
+      resourceTitle: created.name,
+      details: `Added faculty member (${created.designation})`,
     });
 
     return successResponse(created, "Faculty member added successfully", 201);

@@ -1,6 +1,6 @@
 import { connectToDatabase } from "@/lib/db";
 import { ContactMessage } from "@/models";
-import { requireAdminAuth, AuthError } from "@/lib/auth";
+import { requireActiveAdmin, AuthError } from "@/lib/auth";
 import { escapeRegex } from "@/lib/sanitize";
 import {
   successResponse,
@@ -15,7 +15,7 @@ import {
  */
 export async function GET(request) {
   try {
-    requireAdminAuth(request);
+    await requireActiveAdmin(request);
 
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");

@@ -39,6 +39,8 @@ const contactMessageSchema = new mongoose.Schema(
   }
 );
 
+contactMessageSchema.index({ isRead: 1, createdAt: -1 });
+
 export const ContactMessage =
   mongoose.models.ContactMessage ||
   mongoose.model("ContactMessage", contactMessageSchema, "contactmessages");

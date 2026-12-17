@@ -1,5 +1,7 @@
 export * from "./User.js";
+export * from "./VerificationToken.js";
 export * from "./SchoolProfile.js";
+export * from "./AuditLog.js";
 export * from "./About.js";
 export * from "./Class.js";
 export * from "./Faculty.js";

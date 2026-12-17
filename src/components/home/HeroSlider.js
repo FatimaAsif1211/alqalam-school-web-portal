@@ -1,33 +1,77 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/common/Icons";
-import { heroSlides } from "@/data/schoolData";
 
-export default function HeroSlider() {
+export default function HeroSlider({ school = null }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const timerRef = useRef(null);
 
-  const totalSlides = heroSlides.length;
+  const schoolName = school?.name || "Al-Qalam Grammar School";
+  const campus = school?.campus || "Muhammadi Town, Arifwala Campus";
+  const introduction =
+    school?.introduction ||
+    "Nurturing young minds with quality education, strong values and a vision for a better future.";
 
-  const nextSlide = () => {
+  const slides = [
+    {
+      id: 1,
+      badge: `${schoolName} • ${campus}`,
+      titlePart1: "Knowledge Today,",
+      titlePart2: "A Brighter Tomorrow",
+      description: introduction,
+      primaryCtaText: "School Profile",
+      primaryCtaLink: "/school-profile",
+      secondaryCtaText: "Admission Guide",
+      secondaryCtaLink: "/admissions",
+      image: "/images/hero-campus.jpg",
+    },
+    {
+      id: 2,
+      badge: "In-Person Admissions • Arifwala Campus",
+      titlePart1: "Empowering Students",
+      titlePart2: "For Bright Futures",
+      description:
+        "Modern classrooms, qualified faculty, and character-building environments for holistic student growth.",
+      primaryCtaText: "Admission Info",
+      primaryCtaLink: "/admissions",
+      secondaryCtaText: "View Classes",
+      secondaryCtaLink: "/academics",
+      image: "/images/about-campus.jpg",
+    },
+    {
+      id: 3,
+      badge: "Academic Excellence & Moral Character",
+      titlePart1: "Inspiring Leadership,",
+      titlePart2: "Fostering Integrity",
+      description:
+        "Combining standard modern curriculum with high moral principles to prepare students for academic and personal excellence.",
+      primaryCtaText: "Meet Faculty",
+      primaryCtaLink: "/faculty",
+      secondaryCtaText: "Campus Gallery",
+      secondaryCtaLink: "/gallery",
+      image: "/images/event-assembly.jpg",
+    },
+  ];
+
+  const totalSlides = slides.length;
+
+  const nextSlide = useCallback(() => {
     setCurrentIndex((prev) => (prev + 1) % totalSlides);
-  };
+  }, [totalSlides]);
 
-  const prevSlide = () => {
+  const prevSlide = useCallback(() => {
     setCurrentIndex((prev) => (prev - 1 + totalSlides) % totalSlides);
-  };
+  }, [totalSlides]);
 
   useEffect(() => {
-    if (!isPaused) {
-      timerRef.current = setInterval(nextSlide, 5500);
-    }
-    return () => clearInterval(timerRef.current);
-  }, [isPaused, currentIndex]);
+    if (isPaused) return undefined;
+    const timer = setInterval(nextSlide, 5500);
+    return () => clearInterval(timer);
+  }, [isPaused, nextSlide]);
 
-  const current = heroSlides[currentIndex];
+  const current = slides[currentIndex];
 
   return (
     <section
@@ -69,8 +113,8 @@ export default function HeroSlider() {
         </div>
       </div>
 
-      {/* Navigation Controls */}
       <button
+        type="button"
         onClick={prevSlide}
         className="hero-nav-arrow hero-arrow-prev"
         aria-label="Previous Slide"
@@ -79,6 +123,7 @@ export default function HeroSlider() {
       </button>
 
       <button
+        type="button"
         onClick={nextSlide}
         className="hero-nav-arrow hero-arrow-next"
         aria-label="Next Slide"
@@ -86,10 +131,10 @@ export default function HeroSlider() {
         <Icon name="chevron-right" size={22} />
       </button>
 
-      {/* Pagination Indicators */}
       <div className="hero-pagination">
-        {heroSlides.map((slide, idx) => (
+        {slides.map((slide, idx) => (
           <button
+            type="button"
             key={slide.id}
             onClick={() => setCurrentIndex(idx)}
             className={`hero-dot ${idx === currentIndex ? "active" : ""}`}

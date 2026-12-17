@@ -1,8 +1,9 @@
 import { connectToDatabase } from "@/lib/db";
 import { Gallery } from "@/models";
-import { requireAdminAuth, AuthError } from "@/lib/auth";
+import { requireActiveAdmin, AuthError } from "@/lib/auth";
 import { galleryCreateSchema } from "@/lib/validations/gallery";
 import { sanitizeNoSqlInput, escapeRegex } from "@/lib/sanitize";
+import { recordAuditLog } from "@/lib/audit";
 import {
   successResponse,
   errorResponse,
@@ -17,7 +18,7 @@ import {
  */
 export async function GET(request) {
   try {
-    requireAdminAuth(request);
+    await requireActiveAdmin(request);
 
     const { searchParams } = new URL(request.url);
     const category = searchParams.get("category");
@@ -48,6 +49,8 @@ export async function GET(request) {
     const [items, total, categories] = await Promise.all([
       Gallery.find(query)
         .populate("createdBy", "name email")
+        .populate("updatedBy", "name email")
+        .populate("publishedBy", "name email")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit),
@@ -80,7 +83,7 @@ export async function GET(request) {
  */
 export async function POST(request) {
   try {
-    const admin = requireAdminAuth(request);
+    const admin = await requireActiveAdmin(request);
 
     const rawBody = await request.json().catch(() => null);
     if (!rawBody || typeof rawBody !== "object") {
@@ -98,6 +101,18 @@ export async function POST(request) {
     const created = await Gallery.create({
       ...parseResult.data,
       createdBy: admin.userId,
+      updatedBy: admin.userId,
+      publishedBy: parseResult.data.status === "published" ? admin.userId : undefined,
+      publishedAt: parseResult.data.status === "published" ? new Date() : undefined,
+    });
+
+    await recordAuditLog({
+      admin,
+      action: "CREATE",
+      resourceType: "Gallery",
+      resourceId: created._id,
+      resourceTitle: created.title || created.category,
+      details: `Added gallery image in category '${created.category}' (status: ${created.status})`,
     });
 
     return successResponse(created, "Gallery item created successfully", 201);

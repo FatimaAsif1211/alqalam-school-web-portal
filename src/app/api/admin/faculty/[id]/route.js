@@ -1,8 +1,9 @@
 import { connectToDatabase } from "@/lib/db";
 import { Faculty } from "@/models";
-import { requireAdminAuth, AuthError } from "@/lib/auth";
+import { requireActiveAdmin, AuthError } from "@/lib/auth";
 import { facultyUpdateSchema } from "@/lib/validations/faculty";
 import { sanitizeNoSqlInput, isValidObjectId } from "@/lib/sanitize";
+import { recordAuditLog } from "@/lib/audit";
 import {
   successResponse,
   errorResponse,
@@ -17,7 +18,7 @@ import {
  */
 export async function GET(request, context) {
   try {
-    requireAdminAuth(request);
+    await requireActiveAdmin(request);
     const { id } = await context.params;
 
     if (!isValidObjectId(id)) {
@@ -47,7 +48,7 @@ export async function GET(request, context) {
  */
 export async function PUT(request, context) {
   try {
-    requireAdminAuth(request);
+    const admin = await requireActiveAdmin(request);
     const { id } = await context.params;
 
     if (!isValidObjectId(id)) {
@@ -69,13 +70,22 @@ export async function PUT(request, context) {
 
     const updated = await Faculty.findByIdAndUpdate(
       id,
-      { $set: parseResult.data },
+      { $set: { ...parseResult.data, updatedBy: admin.userId } },
       { new: true, runValidators: true }
     );
 
     if (!updated) {
       return errorResponse("Faculty record not found", 404);
     }
+
+    await recordAuditLog({
+      admin,
+      action: "UPDATE",
+      resourceType: "Faculty",
+      resourceId: updated._id,
+      resourceTitle: updated.name,
+      details: "Updated faculty record",
+    });
 
     return successResponse(updated, "Faculty record updated successfully");
   } catch (error) {
@@ -93,7 +103,7 @@ export async function PUT(request, context) {
  */
 export async function DELETE(request, context) {
   try {
-    requireAdminAuth(request);
+    const admin = await requireActiveAdmin(request);
     const { id } = await context.params;
 
     if (!isValidObjectId(id)) {
@@ -106,6 +116,15 @@ export async function DELETE(request, context) {
     if (!deleted) {
       return errorResponse("Faculty record not found", 404);
     }
+
+    await recordAuditLog({
+      admin,
+      action: "DELETE",
+      resourceType: "Faculty",
+      resourceId: id,
+      resourceTitle: deleted.name,
+      details: "Deleted faculty record",
+    });
 
     return successResponse(
       { id, deleted: true },

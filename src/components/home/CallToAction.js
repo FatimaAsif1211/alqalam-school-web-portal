@@ -2,7 +2,11 @@ import React from "react";
 import Link from "next/link";
 import { Icon } from "@/components/common/Icons";
 
-export default function CallToAction() {
+export default function CallToAction({ school = null }) {
+  const schoolName = school?.name || "Al-Qalam Grammar School";
+  const campus = school?.campus || "Muhammadi Town, Arifwala Campus";
+  const phone = school?.phone || "";
+
   return (
     <section className="container">
       <div className="cta-banner-section">
@@ -12,16 +16,18 @@ export default function CallToAction() {
               <Icon name="graduation" size={32} />
             </div>
             <div>
-              <h2 className="cta-banner-title">
-                Be a Part of Al-Qalam Grammar School
-              </h2>
+              <h2 className="cta-banner-title">Be a Part of {schoolName}</h2>
               <p className="cta-banner-sub">
-                Together for a brighter future • Admissions open for Session 2026-2027
+                {campus}
+                {phone ? ` • Office Phone: ${phone}` : ""}
               </p>
             </div>
           </div>
 
-          <div>
+          <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+            <Link href="/admissions" className="btn btn-outline-white btn-lg" style={{ whiteSpace: "nowrap" }}>
+              <span>Admission Info</span>
+            </Link>
             <Link href="/contact" className="btn btn-accent btn-lg" style={{ whiteSpace: "nowrap" }}>
               <span>Contact Us</span>
               <Icon name="arrow-right" size={16} />

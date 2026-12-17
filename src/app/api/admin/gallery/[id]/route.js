@@ -1,8 +1,10 @@
+import { v2 as cloudinary } from "cloudinary";
 import { connectToDatabase } from "@/lib/db";
 import { Gallery } from "@/models";
-import { requireAdminAuth, AuthError } from "@/lib/auth";
+import { requireActiveAdmin, AuthError } from "@/lib/auth";
 import { galleryUpdateSchema } from "@/lib/validations/gallery";
 import { sanitizeNoSqlInput, isValidObjectId } from "@/lib/sanitize";
+import { recordAuditLog } from "@/lib/audit";
 import {
   successResponse,
   errorResponse,
@@ -17,7 +19,7 @@ import {
  */
 export async function GET(request, context) {
   try {
-    requireAdminAuth(request);
+    await requireActiveAdmin(request);
     const { id } = await context.params;
 
     if (!isValidObjectId(id)) {
@@ -26,7 +28,10 @@ export async function GET(request, context) {
 
     await connectToDatabase();
 
-    const record = await Gallery.findById(id).populate("createdBy", "name email");
+    const record = await Gallery.findById(id)
+      .populate("createdBy", "name email")
+      .populate("updatedBy", "name email")
+      .populate("publishedBy", "name email");
     if (!record) {
       return errorResponse("Gallery item not found", 404);
     }
@@ -47,7 +52,7 @@ export async function GET(request, context) {
  */
 export async function PUT(request, context) {
   try {
-    requireAdminAuth(request);
+    const admin = await requireActiveAdmin(request);
     const { id } = await context.params;
 
     if (!isValidObjectId(id)) {
@@ -67,15 +72,33 @@ export async function PUT(request, context) {
 
     await connectToDatabase();
 
+    const updateFields = {
+      ...parseResult.data,
+      updatedBy: admin.userId,
+    };
+    if (parseResult.data.status === "published") {
+      updateFields.publishedAt = new Date();
+      updateFields.publishedBy = admin.userId;
+    }
+
     const updated = await Gallery.findByIdAndUpdate(
       id,
-      { $set: parseResult.data },
+      { $set: updateFields },
       { new: true, runValidators: true }
     );
 
     if (!updated) {
       return errorResponse("Gallery item not found", 404);
     }
+
+    await recordAuditLog({
+      admin,
+      action: "UPDATE",
+      resourceType: "Gallery",
+      resourceId: updated._id,
+      resourceTitle: updated.title || updated.category,
+      details: `Updated gallery item (status: ${updated.status})`,
+    });
 
     return successResponse(updated, "Gallery item updated successfully");
   } catch (error) {
@@ -93,7 +116,7 @@ export async function PUT(request, context) {
  */
 export async function DELETE(request, context) {
   try {
-    requireAdminAuth(request);
+    const admin = await requireActiveAdmin(request);
     const { id } = await context.params;
 
     if (!isValidObjectId(id)) {
@@ -106,6 +129,35 @@ export async function DELETE(request, context) {
     if (!deleted) {
       return errorResponse("Gallery item not found", 404);
     }
+
+    // Safely remove associated Cloudinary image if publicId and credentials are present
+    if (
+      deleted.publicId &&
+      process.env.CLOUDINARY_CLOUD_NAME &&
+      process.env.CLOUDINARY_API_KEY &&
+      process.env.CLOUDINARY_API_SECRET
+    ) {
+      try {
+        cloudinary.config({
+          cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+          api_key: process.env.CLOUDINARY_API_KEY,
+          api_secret: process.env.CLOUDINARY_API_SECRET,
+          secure: true,
+        });
+        await cloudinary.uploader.destroy(deleted.publicId);
+      } catch (cloudErr) {
+        console.error("[Cloudinary Cleanup Warning]:", cloudErr?.message || cloudErr);
+      }
+    }
+
+    await recordAuditLog({
+      admin,
+      action: "DELETE",
+      resourceType: "Gallery",
+      resourceId: id,
+      resourceTitle: deleted.title || deleted.category,
+      details: "Deleted gallery item",
+    });
 
     return successResponse(
       { id, deleted: true },

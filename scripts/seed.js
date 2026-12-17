@@ -26,7 +26,7 @@ async function seed() {
     process.exit(1);
   }
 
-  const passwordHash = await bcrypt.hash(seedPassword, 10);
+  const passwordHash = await bcrypt.hash(seedPassword, 12);
   const usersCollection = db.collection(COLLECTION_NAME);
 
   // Synchronize passwordHash for all existing administrators

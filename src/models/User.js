@@ -23,6 +23,17 @@ const userSchema = new mongoose.Schema(
       enum: ["admin"],
       default: "admin",
     },
+    mustChangePassword: {
+      type: Boolean,
+      default: false,
+    },
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
+    passwordChangedAt: {
+      type: Date,
+    },
   },
   {
     collection: "users",

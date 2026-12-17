@@ -1,8 +1,9 @@
 import { connectToDatabase } from "@/lib/db";
 import { ClassModel } from "@/models";
-import { requireAdminAuth, AuthError } from "@/lib/auth";
+import { requireActiveAdmin, AuthError } from "@/lib/auth";
 import { classCreateSchema } from "@/lib/validations/class";
 import { sanitizeNoSqlInput, escapeRegex } from "@/lib/sanitize";
+import { recordAuditLog } from "@/lib/audit";
 import {
   successResponse,
   errorResponse,
@@ -17,7 +18,7 @@ import {
  */
 export async function GET(request) {
   try {
-    requireAdminAuth(request);
+    await requireActiveAdmin(request);
 
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
@@ -71,7 +72,7 @@ export async function GET(request) {
  */
 export async function POST(request) {
   try {
-    requireAdminAuth(request);
+    const admin = await requireActiveAdmin(request);
 
     const rawBody = await request.json().catch(() => null);
     if (!rawBody || typeof rawBody !== "object") {
@@ -86,7 +87,19 @@ export async function POST(request) {
 
     await connectToDatabase();
 
-    const created = await ClassModel.create(parseResult.data);
+    const created = await ClassModel.create({
+      ...parseResult.data,
+      updatedBy: admin.userId,
+    });
+
+    await recordAuditLog({
+      admin,
+      action: "CREATE",
+      resourceType: "Class",
+      resourceId: created._id,
+      resourceTitle: created.name,
+      details: `Created class (status: ${created.status})`,
+    });
 
     return successResponse(created, "Class created successfully", 201);
   } catch (error) {

@@ -57,7 +57,7 @@ export default function PrivacyPolicyPage() {
                   <li>Student names, NADRA B-Form numbers, birth dates, and academic records.</li>
                   <li>Parent/guardian CNIC numbers, residential addresses, emergency contacts, and occupations.</li>
                   <li>Attendance logs, examination marks, character assessments, and medical allergy records.</li>
-                  <li>Inquiries submitted through our online admission and contact forms.</li>
+                  <li>Inquiries submitted through our general public contact form.</li>
                 </ul>
               </div>
 

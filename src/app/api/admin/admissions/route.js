@@ -1,6 +1,6 @@
 import { connectToDatabase } from "@/lib/db";
 import { AdmissionInformation } from "@/models";
-import { requireAdminAuth, AuthError } from "@/lib/auth";
+import { requireActiveAdmin, AuthError } from "@/lib/auth";
 import { admissionCreateSchema } from "@/lib/validations/admission";
 import { sanitizeNoSqlInput, escapeRegex } from "@/lib/sanitize";
 import {
@@ -17,7 +17,7 @@ import {
  */
 export async function GET(request) {
   try {
-    requireAdminAuth(request);
+    await requireActiveAdmin(request);
 
     const { searchParams } = new URL(request.url);
     const search = searchParams.get("search");
@@ -66,7 +66,7 @@ export async function GET(request) {
  */
 export async function POST(request) {
   try {
-    requireAdminAuth(request);
+    await requireActiveAdmin(request);
 
     const rawBody = await request.json().catch(() => null);
     if (!rawBody || typeof rawBody !== "object") {

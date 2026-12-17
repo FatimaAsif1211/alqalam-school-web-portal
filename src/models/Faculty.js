@@ -35,12 +35,33 @@ const facultySchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    department: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    experience: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    email: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    updatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
   },
   {
     collection: "faculties",
     timestamps: true,
   }
 );
+
+facultySchema.index({ subject: 1, name: 1 });
 
 export const Faculty =
   mongoose.models.Faculty || mongoose.model("Faculty", facultySchema, "faculties");

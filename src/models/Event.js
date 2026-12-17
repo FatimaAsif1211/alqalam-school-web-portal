@@ -17,7 +17,7 @@ const eventSchema = new mongoose.Schema(
     },
     location: {
       type: String,
-      required: true,
+      default: "",
       trim: true,
     },
     coverImage: {
@@ -29,7 +29,18 @@ const eventSchema = new mongoose.Schema(
       enum: ["draft", "published"],
       default: "published",
     },
+    publishedAt: {
+      type: Date,
+    },
     createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
+    updatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
+    publishedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
     },
@@ -39,6 +50,8 @@ const eventSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+eventSchema.index({ status: 1, date: 1 });
 
 export const EventModel =
   mongoose.models.EventModel || mongoose.model("EventModel", eventSchema, "events");

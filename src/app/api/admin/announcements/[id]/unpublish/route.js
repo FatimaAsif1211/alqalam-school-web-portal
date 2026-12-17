@@ -1,7 +1,8 @@
 import { connectToDatabase } from "@/lib/db";
 import { Announcement } from "@/models";
-import { requireAdminAuth, AuthError } from "@/lib/auth";
+import { requireActiveAdmin, AuthError } from "@/lib/auth";
 import { isValidObjectId } from "@/lib/sanitize";
+import { recordAuditLog } from "@/lib/audit";
 import {
   successResponse,
   errorResponse,
@@ -15,7 +16,7 @@ import {
  */
 export async function PATCH(request, context) {
   try {
-    requireAdminAuth(request);
+    const admin = await requireActiveAdmin(request);
     const { id } = await context.params;
 
     if (!isValidObjectId(id)) {
@@ -26,13 +27,22 @@ export async function PATCH(request, context) {
 
     const updated = await Announcement.findByIdAndUpdate(
       id,
-      { $set: { status: "draft" } },
+      { $set: { status: "draft", updatedBy: admin.userId } },
       { new: true }
     );
 
     if (!updated) {
       return errorResponse("Announcement not found", 404);
     }
+
+    await recordAuditLog({
+      admin,
+      action: "UNPUBLISH",
+      resourceType: "Announcement",
+      resourceId: updated._id,
+      resourceTitle: updated.title,
+      details: "Unpublished announcement (moved to draft)",
+    });
 
     return successResponse(updated, "Announcement moved to drafts");
   } catch (error) {

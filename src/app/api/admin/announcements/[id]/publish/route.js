@@ -1,7 +1,8 @@
 import { connectToDatabase } from "@/lib/db";
 import { Announcement } from "@/models";
-import { requireAdminAuth, AuthError } from "@/lib/auth";
+import { requireActiveAdmin, AuthError } from "@/lib/auth";
 import { isValidObjectId } from "@/lib/sanitize";
+import { recordAuditLog } from "@/lib/audit";
 import {
   successResponse,
   errorResponse,
@@ -15,7 +16,7 @@ import {
  */
 export async function PATCH(request, context) {
   try {
-    requireAdminAuth(request);
+    const admin = await requireActiveAdmin(request);
     const { id } = await context.params;
 
     if (!isValidObjectId(id)) {
@@ -30,6 +31,8 @@ export async function PATCH(request, context) {
         $set: {
           status: "published",
           publishedAt: new Date(),
+          publishedBy: admin.userId,
+          updatedBy: admin.userId,
         },
       },
       { new: true }
@@ -38,6 +41,15 @@ export async function PATCH(request, context) {
     if (!updated) {
       return errorResponse("Announcement not found", 404);
     }
+
+    await recordAuditLog({
+      admin,
+      action: "PUBLISH",
+      resourceType: "Announcement",
+      resourceId: updated._id,
+      resourceTitle: updated.title,
+      details: "Published announcement",
+    });
 
     return successResponse(updated, "Announcement published successfully");
   } catch (error) {

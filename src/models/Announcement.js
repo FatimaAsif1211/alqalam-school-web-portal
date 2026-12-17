@@ -17,6 +17,11 @@ const announcementSchema = new mongoose.Schema(
       enum: ["draft", "published"],
       default: "draft",
     },
+    category: {
+      type: String,
+      default: "General",
+      trim: true,
+    },
     image: {
       type: String,
       default: "",
@@ -32,12 +37,22 @@ const announcementSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
     },
+    updatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
+    publishedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
   },
   {
     collection: "announcements",
     timestamps: true,
   }
 );
+
+announcementSchema.index({ status: 1, publishDate: -1, createdAt: -1 });
 
 export const Announcement =
   mongoose.models.Announcement ||

@@ -1,8 +1,10 @@
 import { connectToDatabase } from "@/lib/db";
 import { User } from "@/models";
-import { comparePassword, signJwtToken } from "@/lib/auth";
+import { comparePassword, signJwtToken, getJwtExpiresIn } from "@/lib/auth";
 import { loginSchema } from "@/lib/validations/auth";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { createAndSendVerification } from "@/lib/verification";
+import { EmailConfigError, EmailDeliveryError } from "@/lib/email";
 import {
   successResponse,
   errorResponse,
@@ -12,9 +14,11 @@ import {
 
 const LOGIN_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 const LOGIN_MAX_ATTEMPTS = 5;
+const SETUP_EMAIL_MAX_ATTEMPTS = 3;
 
 /**
- * Handles administrator login with rate limiting and generic error messages.
+ * Handles administrator login with rate limiting, generic error messages,
+ * and mandatory email verification for temporary passwords (mustChangePassword).
  * @param {Request} request
  */
 export async function POST(request) {
@@ -44,26 +48,57 @@ export async function POST(request) {
     await connectToDatabase();
 
     const user = await User.findOne({ email });
-    if (!user) {
-      // Generic error message to prevent account enumeration
+    if (!user || user.role !== "admin") {
       return errorResponse("Invalid email or password", 401);
     }
 
     const isMatch = await comparePassword(password, user.passwordHash);
     if (!isMatch) {
-      // Generic error message
       return errorResponse("Invalid email or password", 401);
+    }
+
+    // Enforce mandatory email verification & password change for accounts with temporary passwords
+    if (user.mustChangePassword) {
+      const emailLimit = checkRateLimit(
+        `setup-email:${ip}:${user.email}`,
+        SETUP_EMAIL_MAX_ATTEMPTS,
+        LOGIN_WINDOW_MS
+      );
+      if (!emailLimit.allowed) {
+        return errorResponse(
+          "Too many verification email requests. Please wait before trying again.",
+          429
+        );
+      }
+
+      await createAndSendVerification({
+        user,
+        purpose: "initial_setup",
+      });
+
+      return successResponse(
+        {
+          requiresPasswordSetup: true,
+          emailSent: true,
+        },
+        "Initial password setup required. A verification link has been sent to your registered email address."
+      );
     }
 
     const token = signJwtToken({
       userId: user._id.toString(),
       email: user.email,
       role: user.role,
+      tokenVersion: user.tokenVersion ?? 0,
     });
+    const expiresIn = getJwtExpiresIn();
+    const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
 
     return successResponse(
       {
         token,
+        expiresIn,
+        expiresAt,
         user: {
           id: user._id.toString(),
           name: user.name,
@@ -74,6 +109,9 @@ export async function POST(request) {
       "Login successful"
     );
   } catch (error) {
+    if (error instanceof EmailConfigError || error instanceof EmailDeliveryError) {
+      return errorResponse(error.message, error.statusCode);
+    }
     return serverErrorResponse(error);
   }
 }

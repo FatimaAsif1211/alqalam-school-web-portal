@@ -7,7 +7,7 @@ import {
   Gallery,
   ContactMessage,
 } from "@/models";
-import { requireAdminAuth, AuthError } from "@/lib/auth";
+import { requireActiveAdmin, AuthError } from "@/lib/auth";
 import {
   successResponse,
   errorResponse,
@@ -20,7 +20,7 @@ import {
  */
 export async function GET(request) {
   try {
-    requireAdminAuth(request);
+    await requireActiveAdmin(request);
 
     await connectToDatabase();
 

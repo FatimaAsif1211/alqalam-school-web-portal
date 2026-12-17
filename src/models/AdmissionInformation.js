@@ -37,6 +37,21 @@ const admissionInformationSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+    session: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    statusNotice: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    officeHours: {
+      type: String,
+      default: "",
+      trim: true,
+    },
     order: {
       type: Number,
       default: 0,
@@ -47,6 +62,8 @@ const admissionInformationSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+admissionInformationSchema.index({ order: 1, createdAt: 1 });
 
 export const AdmissionInformation =
   mongoose.models.AdmissionInformation ||

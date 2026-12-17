@@ -36,4 +36,6 @@ const aboutSchema = new mongoose.Schema(
   }
 );
 
+aboutSchema.index({ order: 1, createdAt: 1 });
+
 export const About = mongoose.models.About || mongoose.model("About", aboutSchema, "about");

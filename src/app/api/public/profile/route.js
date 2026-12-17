@@ -9,7 +9,7 @@ export async function GET() {
   try {
     await connectToDatabase();
 
-    const profile = await SchoolProfile.findOne().sort({ createdAt: -1 });
+    const profile = await SchoolProfile.findOne().sort({ updatedAt: -1, createdAt: -1 });
     if (!profile) {
       return errorResponse("School profile not found", 404);
     }

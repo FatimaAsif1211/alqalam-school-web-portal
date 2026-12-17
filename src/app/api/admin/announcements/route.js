@@ -1,8 +1,9 @@
 import { connectToDatabase } from "@/lib/db";
 import { Announcement } from "@/models";
-import { requireAdminAuth, AuthError } from "@/lib/auth";
+import { requireActiveAdmin, AuthError } from "@/lib/auth";
 import { announcementCreateSchema } from "@/lib/validations/announcement";
 import { sanitizeNoSqlInput, escapeRegex } from "@/lib/sanitize";
+import { recordAuditLog } from "@/lib/audit";
 import {
   successResponse,
   errorResponse,
@@ -17,7 +18,7 @@ import {
  */
 export async function GET(request) {
   try {
-    requireAdminAuth(request);
+    await requireActiveAdmin(request);
 
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
@@ -43,6 +44,8 @@ export async function GET(request) {
     const [announcements, total] = await Promise.all([
       Announcement.find(query)
         .populate("createdBy", "name email")
+        .populate("updatedBy", "name email")
+        .populate("publishedBy", "name email")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit),
@@ -74,7 +77,7 @@ export async function GET(request) {
  */
 export async function POST(request) {
   try {
-    const admin = requireAdminAuth(request);
+    const admin = await requireActiveAdmin(request);
 
     const rawBody = await request.json().catch(() => null);
     if (!rawBody || typeof rawBody !== "object") {
@@ -92,7 +95,18 @@ export async function POST(request) {
     const created = await Announcement.create({
       ...parseResult.data,
       createdBy: admin.userId,
+      updatedBy: admin.userId,
+      publishedBy: parseResult.data.status === "published" ? admin.userId : undefined,
       publishedAt: parseResult.data.status === "published" ? new Date() : undefined,
+    });
+
+    await recordAuditLog({
+      admin,
+      action: "CREATE",
+      resourceType: "Announcement",
+      resourceId: created._id,
+      resourceTitle: created.title,
+      details: `Created announcement with status ${created.status}`,
     });
 
     return successResponse(created, "Announcement created successfully", 201);

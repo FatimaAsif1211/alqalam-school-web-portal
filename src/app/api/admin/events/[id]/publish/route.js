@@ -1,7 +1,8 @@
 import { connectToDatabase } from "@/lib/db";
 import { EventModel } from "@/models";
-import { requireAdminAuth, AuthError } from "@/lib/auth";
+import { requireActiveAdmin, AuthError } from "@/lib/auth";
 import { isValidObjectId } from "@/lib/sanitize";
+import { recordAuditLog } from "@/lib/audit";
 import {
   successResponse,
   errorResponse,
@@ -15,7 +16,7 @@ import {
  */
 export async function PATCH(request, context) {
   try {
-    requireAdminAuth(request);
+    const admin = await requireActiveAdmin(request);
     const { id } = await context.params;
 
     if (!isValidObjectId(id)) {
@@ -26,13 +27,29 @@ export async function PATCH(request, context) {
 
     const updated = await EventModel.findByIdAndUpdate(
       id,
-      { $set: { status: "published" } },
+      {
+        $set: {
+          status: "published",
+          publishedAt: new Date(),
+          publishedBy: admin.userId,
+          updatedBy: admin.userId,
+        },
+      },
       { new: true }
     );
 
     if (!updated) {
       return errorResponse("Event not found", 404);
     }
+
+    await recordAuditLog({
+      admin,
+      action: "PUBLISH",
+      resourceType: "Event",
+      resourceId: updated._id,
+      resourceTitle: updated.title,
+      details: "Published event",
+    });
 
     return successResponse(updated, "Event published successfully");
   } catch (error) {

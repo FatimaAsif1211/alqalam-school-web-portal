@@ -1,5 +1,7 @@
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
+import { connectToDatabase } from "@/lib/db";
+import { User } from "@/models";
 
 function getJwtSecret() {
   const secret = process.env.JWT_SECRET;
@@ -9,10 +11,12 @@ function getJwtSecret() {
   return secret;
 }
 
-const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "2h";
+const DEFAULT_REVOKE_TTL_MS = 2 * 60 * 60 * 1000;
 
-// In-memory blacklist for revoked JWT tokens: Map<string, number> (token -> expiry timestamp in ms)
-const revokedTokens = new Map();
+// In-memory blacklist for revoked JWT tokens persisted on globalThis across HMR/route reloads
+const revokedTokens =
+  globalThis.__aqRevokedTokens || (globalThis.__aqRevokedTokens = new Map());
 
 /**
  * Removes expired tokens from the revocation blacklist to prevent memory leaks.
@@ -39,11 +43,11 @@ export function revokeToken(token) {
     const expiresAt =
       decoded && typeof decoded === "object" && decoded.exp
         ? decoded.exp * 1000
-        : Date.now() + 7 * 24 * 60 * 60 * 1000;
+        : Date.now() + DEFAULT_REVOKE_TTL_MS;
     revokedTokens.set(token, expiresAt);
     cleanupRevokedTokens();
   } catch {
-    revokedTokens.set(token, Date.now() + 7 * 24 * 60 * 60 * 1000);
+    revokedTokens.set(token, Date.now() + DEFAULT_REVOKE_TTL_MS);
   }
 }
 
@@ -73,7 +77,7 @@ export function isTokenRevoked(token) {
  * @returns {Promise<string>}
  */
 export async function hashPassword(password) {
-  const salt = await bcrypt.genSalt(10);
+  const salt = await bcrypt.genSalt(12);
   return bcrypt.hash(password, salt);
 }
 
@@ -85,6 +89,10 @@ export async function hashPassword(password) {
  */
 export async function comparePassword(password, hash) {
   return bcrypt.compare(password, hash);
+}
+
+export function getJwtExpiresIn() {
+  return JWT_EXPIRES_IN;
 }
 
 /**
@@ -170,4 +178,51 @@ export function requireAdminAuth(request) {
   }
 
   return payload;
+}
+
+/**
+ * Enforces full admin authorization against both JWT and live MongoDB User state:
+ * verifies token signature & revocation, admin role, tokenVersion (session invalidation
+ * after password change/reset), and ensures initial password setup has been completed.
+ * @param {Request} request
+ */
+export async function requireActiveAdmin(request) {
+  const payload = requireAdminAuth(request);
+
+  await connectToDatabase();
+  const user = await User.findById(payload.userId).select(
+    "name email role mustChangePassword tokenVersion"
+  );
+
+  if (!user) {
+    throw new AuthError("Administrator account not found. Please log in again.", 401);
+  }
+
+  if (user.role !== "admin") {
+    throw new AuthError("Access denied. Administrator privileges required.", 403);
+  }
+
+  if (user.mustChangePassword) {
+    throw new AuthError(
+      "Initial password setup and email verification required before accessing administrative functions.",
+      403
+    );
+  }
+
+  const currentVersion = user.tokenVersion ?? 0;
+  const tokenVersion = payload.tokenVersion ?? 0;
+  if (tokenVersion !== currentVersion) {
+    throw new AuthError(
+      "Your session has expired because your password was changed. Please log in again.",
+      401
+    );
+  }
+
+  return {
+    userId: user._id.toString(),
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    tokenVersion: currentVersion,
+  };
 }

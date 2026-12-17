@@ -1,121 +1,211 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
 import { Icon } from "@/components/common/Icons";
-import { schoolProfile } from "@/data/schoolData";
 import { apiService } from "@/services/apiService";
 
 export default function ContactPage() {
+  const [profile, setProfile] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(true);
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     phone: "",
     subject: "General Inquiry",
-    message: ""
+    message: "",
   });
 
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+    apiService
+      .getPublicProfile()
+      .then((data) => {
+        if (active) setProfile(data);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setProfileLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const validate = () => {
     const errs = {};
-    if (!formData.name.trim()) errs.name = "Full name is required";
-    if (!formData.phone.trim()) errs.phone = "Phone number is required";
-    if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+    if (!formData.name.trim() || formData.name.trim().length < 2) {
+      errs.name = "Full name is required (at least 2 characters)";
+    }
+    if (!formData.email.trim()) {
+      errs.email = "A valid email address is required";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
       errs.email = "Please enter a valid email address";
     }
-    if (!formData.message.trim()) errs.message = "Message cannot be empty";
+    if (
+      formData.phone.trim() &&
+      !/^[0-9+\-\s()]{7,20}$/.test(formData.phone.trim())
+    ) {
+      errs.phone = "Please enter a valid phone number";
+    }
+    if (!formData.subject.trim()) {
+      errs.subject = "Subject is required";
+    }
+    if (!formData.message.trim() || formData.message.trim().length < 5) {
+      errs.message = "Message must be at least 5 characters";
+    }
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitError("");
     if (!validate()) return;
 
     setIsSubmitting(true);
     try {
       await apiService.submitContact({
-        name: formData.name,
-        email: formData.email,
-        phone: formData.phone,
-        subject: formData.subject,
-        message: formData.message,
-        type: "General Contact"
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim(),
+        subject: formData.subject.trim(),
+        message: formData.message.trim(),
       });
-      setIsSubmitting(false);
       setSubmitSuccess(true);
+      setErrors({});
       setFormData({
         name: "",
         email: "",
         phone: "",
         subject: "General Inquiry",
-        message: ""
+        message: "",
       });
-    } catch {
+    } catch (err) {
+      // Preserve all entered form values and show readable error
+      if (Array.isArray(err.errors) && err.errors.length > 0) {
+        const fieldErrs = {};
+        for (const item of err.errors) {
+          if (item.field) fieldErrs[item.field] = item.message;
+        }
+        setErrors(fieldErrs);
+      }
+      setSubmitError(
+        err.message || "Unable to send your message right now. Please try again."
+      );
+    } finally {
       setIsSubmitting(false);
-      alert("Submission encountered a network problem. Please call 0301-8459589 directly.");
     }
   };
 
+  const mapHref =
+    profile?.mapUrl ||
+    `https://maps.google.com/?q=${encodeURIComponent(
+      profile?.address || profile?.campus || "Al-Qalam Grammar School Arifwala"
+    )}`;
+
   return (
     <>
-      <Header />
+      <Header school={profile} />
       <main>
-        {/* Banner */}
         <section
           style={{
             background: "linear-gradient(135deg, var(--color-primary-dark) 0%, var(--color-primary) 100%)",
             color: "#FFFFFF",
             padding: "3.5rem 0",
-            borderBottom: "3px solid var(--color-accent)"
+            borderBottom: "3px solid var(--color-accent)",
           }}
         >
           <div className="container">
             <div className="section-subtitle-pill" style={{ color: "var(--color-accent)" }}>
-              <span>— Get in Touch</span>
+              <span>— General Inquiry & Location</span>
             </div>
-            <h1 style={{ fontSize: "2.4rem", color: "#FFFFFF", marginBottom: "0.75rem" }}>
-              Contact Al-Qalam Grammar School
+            <h1 style={{ fontSize: "clamp(1.75rem, 3vw, 2.4rem)", color: "#FFFFFF", marginBottom: "0.75rem" }}>
+              Contact {profile?.name || "Al-Qalam Grammar School"}
             </h1>
             <p style={{ maxWidth: "680px", color: "rgba(255,255,255,0.85)", fontSize: "1.05rem" }}>
-              We are here to answer your queries regarding admissions, academics, campus visits,
-              and administrative procedures.
+              Reach our administrative office for general questions, timings, or campus visit directions.
             </p>
           </div>
         </section>
 
-        {/* Contact Info Cards & Form Grid */}
         <section className="section-padding" style={{ backgroundColor: "#FFFFFF" }}>
           <div className="container">
-            <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: "3rem", alignItems: "start" }}>
-              {/* Left Column: Form */}
+            <div className="responsive-two-col" style={{ alignItems: "start" }}>
+              {/* Left Column: General Contact Form (distinct from admission application per FR-12.4) */}
               <div
                 style={{
                   backgroundColor: "var(--color-bg)",
                   borderRadius: "var(--radius-lg)",
-                  padding: "2.5rem",
+                  padding: "2rem",
                   border: "1px solid var(--color-border)",
-                  boxShadow: "var(--shadow-sm)"
+                  boxShadow: "var(--shadow-sm)",
                 }}
               >
-                <div style={{ marginBottom: "1.75rem" }}>
-                  <h3 style={{ fontSize: "1.4rem", color: "var(--color-primary)", marginBottom: "0.4rem" }}>
-                    Send an Official Inquiry
-                  </h3>
+                <div style={{ marginBottom: "1.5rem" }}>
+                  <h2 style={{ fontSize: "1.4rem", color: "var(--color-primary)", marginBottom: "0.4rem" }}>
+                    General Contact Message
+                  </h2>
                   <p style={{ fontSize: "0.875rem", color: "var(--color-text-muted)" }}>
-                    Our administrative team reviews messages daily and responds within 24 business hours.
+                    Send a general enquiry to school administration.
                   </p>
+                  <div
+                    style={{
+                      marginTop: "0.85rem",
+                      padding: "0.7rem 0.9rem",
+                      backgroundColor: "var(--color-accent-light)",
+                      border: "1px solid var(--color-accent)",
+                      borderRadius: "var(--radius-sm)",
+                      fontSize: "0.82rem",
+                      color: "var(--color-primary)",
+                    }}
+                  >
+                    <strong>Important:</strong> This is a general contact form, not an admission application.
+                    Admissions are completed strictly in person at the school office (
+                    <Link href="/admissions" style={{ textDecoration: "underline", fontWeight: 700 }}>
+                      view admission guide
+                    </Link>
+                    ).
+                  </div>
                 </div>
 
-                <form onSubmit={handleSubmit}>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+                {submitError && (
+                  <div
+                    role="alert"
+                    style={{
+                      backgroundColor: "rgba(220, 38, 38, 0.1)",
+                      border: "1px solid var(--color-danger)",
+                      color: "var(--color-danger)",
+                      padding: "0.75rem 1rem",
+                      borderRadius: "var(--radius-sm)",
+                      fontSize: "0.875rem",
+                      marginBottom: "1.25rem",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "0.5rem",
+                    }}
+                  >
+                    <Icon name="alert-circle" size={18} />
+                    <span>{submitError}</span>
+                  </div>
+                )}
+
+                <form onSubmit={handleSubmit} noValidate>
+                  <div className="responsive-form-grid">
                     <div className="form-group">
-                      <label className="form-label">Your Name *</label>
+                      <label className="form-label" htmlFor="contact-name">
+                        Your Name *
+                      </label>
                       <input
+                        id="contact-name"
                         type="text"
                         className={`form-input ${errors.name ? "error" : ""}`}
                         placeholder="e.g. Tariq Mehmood"
@@ -126,22 +216,11 @@ export default function ContactPage() {
                     </div>
 
                     <div className="form-group">
-                      <label className="form-label">Phone Number *</label>
+                      <label className="form-label" htmlFor="contact-email">
+                        Email Address *
+                      </label>
                       <input
-                        type="tel"
-                        className={`form-input ${errors.phone ? "error" : ""}`}
-                        placeholder="e.g. 0301-8459589"
-                        value={formData.phone}
-                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      />
-                      {errors.phone && <span className="form-error-msg">{errors.phone}</span>}
-                    </div>
-                  </div>
-
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
-                    <div className="form-group">
-                      <label className="form-label">Email Address (Optional)</label>
-                      <input
+                        id="contact-email"
                         type="email"
                         className={`form-input ${errors.email ? "error" : ""}`}
                         placeholder="e.g. tariq@example.com"
@@ -150,29 +229,53 @@ export default function ContactPage() {
                       />
                       {errors.email && <span className="form-error-msg">{errors.email}</span>}
                     </div>
+                  </div>
+
+                  <div className="responsive-form-grid">
+                    <div className="form-group">
+                      <label className="form-label" htmlFor="contact-phone">
+                        Phone Number
+                      </label>
+                      <input
+                        id="contact-phone"
+                        type="tel"
+                        className={`form-input ${errors.phone ? "error" : ""}`}
+                        placeholder="e.g. 0300-1234567"
+                        value={formData.phone}
+                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      />
+                      {errors.phone && <span className="form-error-msg">{errors.phone}</span>}
+                    </div>
 
                     <div className="form-group">
-                      <label className="form-label">Subject / Purpose</label>
+                      <label className="form-label" htmlFor="contact-subject">
+                        Subject *
+                      </label>
                       <select
-                        className="form-select"
+                        id="contact-subject"
+                        className={`form-select ${errors.subject ? "error" : ""}`}
                         value={formData.subject}
                         onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
                       >
                         <option value="General Inquiry">General Inquiry</option>
-                        <option value="Admissions & Testing">Admissions & Testing</option>
-                        <option value="Fee Details">Fee Structure & Scholarship</option>
-                        <option value="Principal Meeting Request">Meeting with Principal</option>
-                        <option value="Transport Route Inquiry">Transport Route Inquiry</option>
+                        <option value="Campus Visit Inquiry">Campus Visit Inquiry</option>
+                        <option value="Academic Information">Academic Information</option>
+                        <option value="Meeting with Principal">Meeting with Principal</option>
+                        <option value="Other Inquiry">Other Inquiry</option>
                       </select>
+                      {errors.subject && <span className="form-error-msg">{errors.subject}</span>}
                     </div>
                   </div>
 
                   <div className="form-group">
-                    <label className="form-label">Your Message *</label>
+                    <label className="form-label" htmlFor="contact-message">
+                      Your Message *
+                    </label>
                     <textarea
+                      id="contact-message"
                       rows={5}
                       className={`form-textarea ${errors.message ? "error" : ""}`}
-                      placeholder="Please write your query here in detail..."
+                      placeholder="Please write your general message here..."
                       value={formData.message}
                       onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                     />
@@ -189,7 +292,7 @@ export default function ContactPage() {
                       <span>Sending Message...</span>
                     ) : (
                       <>
-                        <span>Submit Message</span>
+                        <span>Send General Message</span>
                         <Icon name="arrow-right" size={16} />
                       </>
                     )}
@@ -197,233 +300,183 @@ export default function ContactPage() {
                 </form>
               </div>
 
-              {/* Right Column: Contact Details */}
-              <div style={{ display: "flex", flexDirection: "column", gap: "1.75rem" }}>
-                {/* Campus Address Card */}
-                <div
-                  style={{
-                    backgroundColor: "#FFFFFF",
-                    borderRadius: "var(--radius-lg)",
-                    padding: "1.75rem",
-                    border: "1px solid var(--color-border)",
-                    boxShadow: "var(--shadow-sm)",
-                    display: "flex",
-                    gap: "1.25rem",
-                    alignItems: "flex-start"
-                  }}
-                >
-                  <div
-                    style={{
-                      width: "48px",
-                      height: "48px",
-                      borderRadius: "var(--radius-md)",
-                      backgroundColor: "var(--color-bg)",
-                      color: "var(--color-primary)",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      flexShrink: 0
-                    }}
-                  >
-                    <Icon name="map-pin" size={24} />
-                  </div>
-                  <div>
-                    <h4 style={{ fontSize: "1.1rem", color: "var(--color-primary)", marginBottom: "0.3rem" }}>
-                      Campus Location
-                    </h4>
-                    <p style={{ fontSize: "0.9rem", color: "var(--color-text-muted)", lineHeight: 1.6 }}>
-                      {schoolProfile.address}
-                    </p>
-                  </div>
-                </div>
+              {/* Right Column: Dynamic Contact Details from MongoDB */}
+              <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+                {profileLoading ? (
+                  <p>Loading school contact details...</p>
+                ) : (
+                  <>
+                    <div className="contact-info-card">
+                      <div className="contact-info-icon">
+                        <Icon name="map-pin" size={24} />
+                      </div>
+                      <div>
+                        <h3 style={{ fontSize: "1.1rem", color: "var(--color-primary)", marginBottom: "0.3rem" }}>
+                          Campus Physical Address
+                        </h3>
+                        <p style={{ fontSize: "0.9rem", color: "var(--color-text-muted)", lineHeight: 1.6 }}>
+                          {profile?.campus}
+                          <br />
+                          {profile?.address || "Muhammadi Town, Arifwala"}
+                        </p>
+                      </div>
+                    </div>
 
-                {/* Telephone Card */}
-                <div
-                  style={{
-                    backgroundColor: "#FFFFFF",
-                    borderRadius: "var(--radius-lg)",
-                    padding: "1.75rem",
-                    border: "1px solid var(--color-border)",
-                    boxShadow: "var(--shadow-sm)",
-                    display: "flex",
-                    gap: "1.25rem",
-                    alignItems: "flex-start"
-                  }}
-                >
-                  <div
-                    style={{
-                      width: "48px",
-                      height: "48px",
-                      borderRadius: "var(--radius-md)",
-                      backgroundColor: "var(--color-bg)",
-                      color: "var(--color-primary)",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      flexShrink: 0
-                    }}
-                  >
-                    <Icon name="phone" size={24} />
-                  </div>
-                  <div>
-                    <h4 style={{ fontSize: "1.1rem", color: "var(--color-primary)", marginBottom: "0.3rem" }}>
-                      Official Phone Lines
-                    </h4>
-                    <p style={{ fontSize: "0.9rem", color: "var(--color-text-muted)", lineHeight: 1.6 }}>
-                      <strong>Direct:</strong> {schoolProfile.phone}<br />
-                      <strong>Alternate:</strong> {schoolProfile.alternatePhone}
-                    </p>
-                  </div>
-                </div>
+                    <div className="contact-info-card">
+                      <div className="contact-info-icon">
+                        <Icon name="phone" size={24} />
+                      </div>
+                      <div>
+                        <h3 style={{ fontSize: "1.1rem", color: "var(--color-primary)", marginBottom: "0.3rem" }}>
+                          Official Phone Numbers
+                        </h3>
+                        <p style={{ fontSize: "0.9rem", color: "var(--color-text-muted)", lineHeight: 1.6 }}>
+                          <strong>Primary:</strong> {profile?.phone || "Not listed"}
+                          {profile?.alternatePhone ? (
+                            <>
+                              <br />
+                              <strong>Alternate:</strong> {profile.alternatePhone}
+                            </>
+                          ) : null}
+                        </p>
+                      </div>
+                    </div>
 
-                {/* Email Card */}
-                <div
-                  style={{
-                    backgroundColor: "#FFFFFF",
-                    borderRadius: "var(--radius-lg)",
-                    padding: "1.75rem",
-                    border: "1px solid var(--color-border)",
-                    boxShadow: "var(--shadow-sm)",
-                    display: "flex",
-                    gap: "1.25rem",
-                    alignItems: "flex-start"
-                  }}
-                >
-                  <div
-                    style={{
-                      width: "48px",
-                      height: "48px",
-                      borderRadius: "var(--radius-md)",
-                      backgroundColor: "var(--color-bg)",
-                      color: "var(--color-primary)",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      flexShrink: 0
-                    }}
-                  >
-                    <Icon name="mail" size={24} />
-                  </div>
-                  <div>
-                    <h4 style={{ fontSize: "1.1rem", color: "var(--color-primary)", marginBottom: "0.3rem" }}>
-                      Email Inquiries
-                    </h4>
-                    <p style={{ fontSize: "0.9rem", color: "var(--color-text-muted)", lineHeight: 1.6 }}>
-                      General: {schoolProfile.email}<br />
-                      Admissions: {schoolProfile.admissionsEmail}
-                    </p>
-                  </div>
-                </div>
+                    <div className="contact-info-card">
+                      <div className="contact-info-icon">
+                        <Icon name="mail" size={24} />
+                      </div>
+                      <div>
+                        <h3 style={{ fontSize: "1.1rem", color: "var(--color-primary)", marginBottom: "0.3rem" }}>
+                          Email Address
+                        </h3>
+                        <p style={{ fontSize: "0.9rem", color: "var(--color-text-muted)", lineHeight: 1.6 }}>
+                          <strong>Official:</strong> {profile?.email || profile?.contact || "Not listed"}
+                          {profile?.admissionsEmail ? (
+                            <>
+                              <br />
+                              <strong>Admissions Office:</strong> {profile.admissionsEmail}
+                            </>
+                          ) : null}
+                        </p>
+                      </div>
+                    </div>
 
-                {/* Timings Card */}
-                <div
-                  style={{
-                    backgroundColor: "#FFFFFF",
-                    borderRadius: "var(--radius-lg)",
-                    padding: "1.75rem",
-                    border: "1px solid var(--color-border)",
-                    boxShadow: "var(--shadow-sm)",
-                    display: "flex",
-                    gap: "1.25rem",
-                    alignItems: "flex-start"
-                  }}
-                >
-                  <div
-                    style={{
-                      width: "48px",
-                      height: "48px",
-                      borderRadius: "var(--radius-md)",
-                      backgroundColor: "var(--color-bg)",
-                      color: "var(--color-primary)",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      flexShrink: 0
-                    }}
-                  >
-                    <Icon name="clock" size={24} />
-                  </div>
-                  <div>
-                    <h4 style={{ fontSize: "1.1rem", color: "var(--color-primary)", marginBottom: "0.3rem" }}>
-                      School & Office Hours
-                    </h4>
-                    <p style={{ fontSize: "0.85rem", color: "var(--color-text-muted)", lineHeight: 1.6 }}>
-                      <strong>Office:</strong> {schoolProfile.officeTimings}<br />
-                      <strong>Summer:</strong> {schoolProfile.timingsSummer}<br />
-                      <strong>Winter:</strong> {schoolProfile.timingsWinter}
-                    </p>
-                  </div>
-                </div>
+                    <div className="contact-info-card">
+                      <div className="contact-info-icon">
+                        <Icon name="clock" size={24} />
+                      </div>
+                      <div>
+                        <h3 style={{ fontSize: "1.1rem", color: "var(--color-primary)", marginBottom: "0.3rem" }}>
+                          Operating Timings
+                        </h3>
+                        <p style={{ fontSize: "0.875rem", color: "var(--color-text-muted)", lineHeight: 1.6 }}>
+                          {profile?.timings || "Monday - Saturday"}
+                          {profile?.officeTimings ? (
+                            <>
+                              <br />
+                              <strong>Office:</strong> {profile.officeTimings}
+                            </>
+                          ) : null}
+                          {profile?.timingsSummer ? (
+                            <>
+                              <br />
+                              <strong>Summer:</strong> {profile.timingsSummer}
+                            </>
+                          ) : null}
+                          {profile?.timingsWinter ? (
+                            <>
+                              <br />
+                              <strong>Winter:</strong> {profile.timingsWinter}
+                            </>
+                          ) : null}
+                        </p>
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           </div>
         </section>
 
-        {/* Location / Campus Map Preview */}
+        {/* Location / Campus Map Section */}
         <section className="section-padding" style={{ backgroundColor: "var(--color-bg)" }}>
           <div className="container">
             <div style={{ textAlign: "center", marginBottom: "2rem" }}>
               <div className="section-subtitle-pill" style={{ justifyContent: "center" }}>
-                <span>— Find Our Campus</span>
+                <span>— Campus Location</span>
               </div>
-              <h2 className="section-title">Campus Location in Arifwala</h2>
-              <p style={{ maxWidth: "600px", margin: "0.5rem auto 0" }}>
-                Conveniently located in Muhammadi Town, Arifwala with accessible bus and van routes.
-              </p>
+              <h2 className="section-title">Visit Our Campus</h2>
             </div>
 
-            <div
-              style={{
-                borderRadius: "var(--radius-lg)",
-                overflow: "hidden",
-                border: "1px solid var(--color-border)",
-                boxShadow: "var(--shadow-md)",
-                backgroundColor: "#FFFFFF",
-                height: "360px",
-                position: "relative",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                textAlign: "center",
-                padding: "2rem"
-              }}
-            >
+            {profile?.mapEmbedUrl ? (
               <div
                 style={{
-                  width: "64px",
-                  height: "64px",
-                  borderRadius: "50%",
-                  backgroundColor: "var(--color-accent-light)",
-                  color: "var(--color-primary)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  marginBottom: "1rem"
+                  borderRadius: "var(--radius-lg)",
+                  overflow: "hidden",
+                  border: "1px solid var(--color-border)",
+                  boxShadow: "var(--shadow-md)",
+                  backgroundColor: "#FFFFFF",
                 }}
               >
-                <Icon name="map-pin" size={32} />
+                <iframe
+                  src={profile.mapEmbedUrl}
+                  title="School Location Map"
+                  width="100%"
+                  height="360"
+                  style={{ border: 0, display: "block" }}
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                />
               </div>
-              <h3 style={{ fontSize: "1.3rem", color: "var(--color-primary)", marginBottom: "0.5rem" }}>
-                Al-Qalam Grammar School, Muhammadi Town, Arifwala
-              </h3>
-              <p style={{ maxWidth: "500px", fontSize: "0.95rem", color: "var(--color-text-muted)", marginBottom: "1.5rem" }}>
-                District Pakpattan (Sahiwal Division), Punjab, Pakistan.
-              </p>
-              <a
-                href="https://maps.google.com/?q=Arifwala+Pakistan"
-                target="_blank"
-                rel="noreferrer"
-                className="btn btn-outline-primary btn-sm"
+            ) : (
+              <div
+                style={{
+                  borderRadius: "var(--radius-lg)",
+                  overflow: "hidden",
+                  border: "1px solid var(--color-border)",
+                  boxShadow: "var(--shadow-md)",
+                  backgroundColor: "#FFFFFF",
+                  minHeight: "280px",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  textAlign: "center",
+                  padding: "2rem",
+                }}
               >
-                <Icon name="external-link" size={14} />
-                <span>Open in Google Maps</span>
-              </a>
-            </div>
+                <div
+                  style={{
+                    width: "64px",
+                    height: "64px",
+                    borderRadius: "50%",
+                    backgroundColor: "var(--color-accent-light)",
+                    color: "var(--color-primary)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    marginBottom: "1rem",
+                  }}
+                >
+                  <Icon name="map-pin" size={32} />
+                </div>
+                <h3 style={{ fontSize: "1.25rem", color: "var(--color-primary)", marginBottom: "0.5rem" }}>
+                  {profile?.name || "Al-Qalam Grammar School"}, {profile?.campus || "Muhammadi Town, Arifwala"}
+                </h3>
+                <p style={{ maxWidth: "520px", fontSize: "0.95rem", color: "var(--color-text-muted)", marginBottom: "1.5rem" }}>
+                  {profile?.address || "Muhammadi Town, Arifwala, Punjab, Pakistan"}
+                </p>
+                <a href={mapHref} target="_blank" rel="noreferrer" className="btn btn-outline-primary btn-sm">
+                  <Icon name="external-link" size={14} />
+                  <span>Open Location in Google Maps</span>
+                </a>
+              </div>
+            )}
           </div>
         </section>
 
-        {/* Success Modal */}
         {submitSuccess && (
           <div className="modal-backdrop" onClick={() => setSubmitSuccess(false)}>
             <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ textAlign: "center" }}>
@@ -438,7 +491,7 @@ export default function ContactPage() {
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    margin: "0 auto 1.25rem"
+                    margin: "0 auto 1.25rem",
                   }}
                 >
                   <Icon name="check-circle" size={36} />
@@ -447,10 +500,10 @@ export default function ContactPage() {
                   Message Sent Successfully!
                 </h3>
                 <p style={{ fontSize: "0.925rem", color: "var(--color-text-muted)", lineHeight: 1.6, marginBottom: "1.5rem" }}>
-                  Thank you for contacting Al-Qalam Grammar School. Our administration will review
-                  your inquiry and reach back to you promptly.
+                  Thank you for contacting {profile?.name || "Al-Qalam Grammar School"}. Our administration will review
+                  your inquiry and get back to you soon.
                 </p>
-                <button onClick={() => setSubmitSuccess(false)} className="btn btn-primary">
+                <button type="button" onClick={() => setSubmitSuccess(false)} className="btn btn-primary">
                   Close Confirmation
                 </button>
               </div>
@@ -458,7 +511,7 @@ export default function ContactPage() {
           </div>
         )}
       </main>
-      <Footer />
+      <Footer school={profile} />
     </>
   );
 }
