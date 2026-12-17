@@ -26,6 +26,8 @@ export default function HeroSlider({ school = null }) {
       secondaryCtaText: "Admission Guide",
       secondaryCtaLink: "/admissions",
       image: "/images/hero-campus.jpg",
+      imageAlt: `${schoolName} ${campus} main building`,
+      objectPosition: "center 32%",
     },
     {
       id: 2,
@@ -39,6 +41,8 @@ export default function HeroSlider({ school = null }) {
       secondaryCtaText: "View Classes",
       secondaryCtaLink: "/academics",
       image: "/images/about-campus.jpg",
+      imageAlt: `Modern library and learning environment at ${schoolName}`,
+      objectPosition: "center center",
     },
     {
       id: 3,
@@ -52,6 +56,8 @@ export default function HeroSlider({ school = null }) {
       secondaryCtaText: "Campus Gallery",
       secondaryCtaLink: "/gallery",
       image: "/images/event-assembly.jpg",
+      imageAlt: `Student STEM and co-curricular activities at ${schoolName}`,
+      objectPosition: "center 25%",
     },
   ];
 
@@ -80,10 +86,16 @@ export default function HeroSlider({ school = null }) {
       onMouseLeave={() => setIsPaused(false)}
       aria-label="Homepage hero banner slider"
     >
-      <div
-        className="hero-slide"
-        style={{ backgroundImage: `url(${current.image})` }}
-      >
+      <div className="hero-slide">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={current.image}
+          alt={current.imageAlt || current.badge}
+          className="hero-slide-bg"
+          style={{ objectPosition: current.objectPosition || "center" }}
+          loading="eager"
+          decoding="async"
+        />
         <div className="hero-slide-overlay" />
 
         <div className="container" style={{ position: "relative", zIndex: 3, width: "100%" }}>

@@ -20,12 +20,12 @@ export default function AboutSection({ school = null }) {
     <section className="section-padding" style={{ backgroundColor: "#FFFFFF" }}>
       <div className="container">
         <div className="about-grid">
-          {/* Left: School Building Photograph */}
+          {/* Left: Academic Study Environment Photograph */}
           <div className="about-photo-wrapper">
             <div className="about-photo-accent" />
             <SafeImage
               src="/images/about-campus.jpg"
-              alt={`${name} ${campus}`}
+              alt={`Students studying in the modern library and study hall at ${name}`}
               className="about-photo"
             />
           </div>

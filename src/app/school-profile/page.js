@@ -100,10 +100,11 @@ export default function SchoolProfilePage() {
                   <div className="about-photo-wrapper">
                     <div className="about-photo-accent" />
                     <SafeImage
-                      src={profile.logo || "/images/about-campus.jpg"}
-                      fallbackSrc="/images/about-campus.jpg"
+                      src={profile.logo || "/images/hero-campus.jpg"}
+                      fallbackSrc="/images/hero-campus.jpg"
                       alt={`${profile.name} ${profile.campus}`}
                       className="about-photo"
+                      style={{ objectPosition: "center 32%" }}
                     />
                   </div>
                 </div>

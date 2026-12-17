@@ -370,9 +370,20 @@ img {
   display: flex;
   align-items: center;
   color: #FFFFFF;
-  background-size: cover;
-  background-position: center;
+  background-color: var(--color-primary-dark);
+  overflow: hidden;
   transition: opacity 0.6s ease;
+}
+
+.hero-slide-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 0;
+  pointer-events: none;
 }
 
 .hero-slide-overlay {
@@ -380,9 +391,9 @@ img {
   inset: 0;
   background: linear-gradient(
     90deg,
-    rgba(10, 28, 42, 0.94) 0%,
-    rgba(18, 50, 74, 0.85) 50%,
-    rgba(18, 50, 74, 0.45) 100%
+    rgba(10, 28, 42, 0.92) 0%,
+    rgba(18, 50, 74, 0.78) 46%,
+    rgba(18, 50, 74, 0.25) 100%
   );
   z-index: 1;
 }
@@ -757,13 +768,17 @@ img {
 
 .dual-banner-img {
   position: absolute;
-  right: -10px;
-  bottom: -15px;
-  width: 42%;
-  max-height: 130px;
-  object-fit: contain;
-  opacity: 0.9;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.3));
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 48%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0.55;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.85) 45%, #000000 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.85) 45%, #000000 100%);
+  pointer-events: none;
 }
 
 /* Announcements & Events Section */
@@ -905,8 +920,9 @@ img {
 
 .event-assembly-img {
   width: 100%;
-  height: 170px;
+  height: 180px;
   object-fit: cover;
+  object-position: center 25%;
   transition: transform 0.4s ease;
 }
 
@@ -1542,6 +1558,15 @@ img {
   .announcement-bar { display: none; }
   .header-nav { display: none; }
   .mobile-menu-toggle { display: block; }
+  .hero-slider-section, .hero-slide { min-height: 430px; }
+  .hero-slide-overlay {
+    background: linear-gradient(
+      180deg,
+      rgba(10, 28, 42, 0.82) 0%,
+      rgba(18, 50, 74, 0.72) 60%,
+      rgba(10, 28, 42, 0.88) 100%
+    );
+  }
   .hero-heading { font-size: 1.85rem; }
   .quick-access-wrapper { margin-top: 0; }
   .quick-access-card { flex-direction: column; gap: 1rem; padding: 1.25rem; }
@@ -1567,4 +1592,6 @@ img {
 @media (max-width: 480px) {
   .gallery-grid { grid-template-columns: 1fr; }
   .quick-access-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; width: 100%; }
+  .dual-banner-content { max-width: 100%; }
+  .dual-banner-img { width: 100%; opacity: 0.22; -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000000 100%); mask-image: linear-gradient(180deg, transparent 0%, #000000 100%); }
 }

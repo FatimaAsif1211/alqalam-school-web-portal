@@ -35,8 +35,9 @@ export default function DualBanners({ admissionOverview = null }) {
 
           <SafeImage
             src="/images/banner-academics.jpg"
-            alt="Al-Qalam Academics"
+            alt="Organized academic library bookshelves at Al-Qalam Grammar School"
             className="dual-banner-img"
+            loading="lazy"
           />
         </div>
 
@@ -62,8 +63,9 @@ export default function DualBanners({ admissionOverview = null }) {
 
           <SafeImage
             src="/images/banner-admissions.jpg"
-            alt="Al-Qalam Admissions"
+            alt="Admission desk notebook and academic planning resources"
             className="dual-banner-img"
+            loading="lazy"
           />
         </div>
       </div>

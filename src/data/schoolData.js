@@ -165,83 +165,88 @@ export const upcomingEvents = [
 export const galleryItems = [
   {
     id: "gal-1",
-    title: "Campus Building & Front Facade",
+    title: "Campus Academic Wing",
     category: "Campus",
     image: "/images/gallery-building.jpg",
-    caption: "Al-Qalam Grammar School Muhammadi Town Arifwala Campus front elevation and notice boards."
+    caption: "Modern multi-level academic wing and student study complex."
   },
   {
     id: "gal-2",
     title: "Dedicated Academic Faculty",
     category: "Faculty",
     image: "/images/gallery-faculty.jpg",
-    caption: "Our distinguished team of professional teachers and department coordinators."
+    caption: "Interactive whiteboard instruction and concept-focused mentoring."
   },
   {
     id: "gal-3",
-    title: "Shield Presentation & Awards Ceremony",
+    title: "Shield Presentation & Awards",
     category: "Events",
     image: "/images/gallery-ceremony.jpg",
-    caption: "Chief guests presenting institutional merit shields and student achievement trophies."
+    caption: "Institutional merit trophies and awards celebrating top student achievers."
   },
   {
     id: "gal-4",
-    title: "Student Leadership Council",
+    title: "Computer Lab & Practical Learning",
     category: "Students",
     image: "/images/gallery-students.jpg",
-    caption: "High-achieving senior students representing the school council in official uniform."
+    caption: "Uniformed students gaining hands-on computing and digital literacy skills."
   },
   {
     id: "gal-5",
-    title: "Campus Courtyard & Academic Wing",
+    title: "Sports Ground & Athletics",
     category: "Campus",
     image: "/images/gallery-courtyard.jpg",
-    caption: "Two-story campus building complex surrounding the central assembly courtyard."
+    caption: "Expansive green sports ground supporting physical fitness and annual sports day."
   },
   {
     id: "gal-6",
-    title: "Morning Assembly & National Anthem",
+    title: "STEM Exhibition & Student Showcase",
     category: "Activities",
     image: "/images/event-assembly.jpg",
-    caption: "Daily student assembly fostering discipline, unity, and moral inspiration."
+    caption: "Students demonstrating practical science and technology models."
   }
 ];
 
 export const schoolLifeCards = [
   {
     id: "life-1",
-    title: "Well-Equipped Modern Classrooms",
+    title: "Modern Library & Study Hall",
     category: "Campus & Facilities",
-    description: "Bright, airy, and well-ventilated classrooms with comfortable seating and audiovisual learning aids.",
-    image: "/images/about-campus.jpg"
+    description: "Bright, well-organized study spaces and reference collections supporting focused academic growth.",
+    image: "/images/about-campus.jpg",
+    objectPosition: "center center"
   },
   {
     id: "life-2",
-    title: "Morning Assembly & Moral Education",
-    category: "Daily Life",
-    description: "Every day begins with Holy Quran recitation, national anthem, speech, and moral guidance.",
-    image: "/images/event-assembly.jpg"
+    title: "STEM Fair & Student Activities",
+    category: "Co-Curricular",
+    description: "Interactive science and robotics demonstrations encouraging curiosity, teamwork, and analytical skills.",
+    image: "/images/event-assembly.jpg",
+    objectPosition: "center 25%"
   },
   {
     id: "life-3",
-    title: "Distinguished Honors & Shield Awards",
+    title: "Distinguished Honors & Awards",
     category: "Achievements",
     description: "Recognizing hard work, top academic scores in BISE Sahiwal, and character leadership.",
-    image: "/images/gallery-ceremony.jpg"
+    image: "/images/gallery-ceremony.jpg",
+    objectPosition: "center center"
   },
   {
     id: "life-4",
     title: "Dedicated Mentors & Faculty",
     category: "Academic Life",
-    description: "Trained teachers committed to individual attention, student care, and conceptual clarity.",
-    image: "/images/gallery-faculty.jpg"
+    description: "Trained subject specialists committed to individual attention, student care, and conceptual clarity.",
+    image: "/images/gallery-faculty.jpg",
+    objectPosition: "center 25%"
   },
   {
     id: "life-5",
-    title: "Spacious Courtyard & Student Gathering",
+    title: "Sports Ground & Outdoor Campus",
     category: "Campus Environment",
-    description: "Safe, secure multi-level campus structure providing an inspiring environment for every child.",
-    image: "/images/gallery-courtyard.jpg"
+    description: "Clean, well-maintained athletic field promoting physical fitness, teamwork, and healthy school life.",
+    image: "/images/gallery-courtyard.jpg",
+    objectPosition: "center center"
   }
 ];
 

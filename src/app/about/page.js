@@ -93,7 +93,7 @@ export default function AboutPage() {
                     <div className="about-photo-accent" />
                     <SafeImage
                       src="/images/about-campus.jpg"
-                      alt="Al-Qalam Campus Building"
+                      alt="Students engaged in focused study at Al-Qalam Grammar School"
                       className="about-photo"
                     />
                   </div>

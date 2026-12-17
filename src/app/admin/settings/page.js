@@ -163,7 +163,7 @@ export default function AdminSettingsPage() {
               {/* Identity & Profile */}
               <div style={{ backgroundColor: "#FFFFFF", borderRadius: "var(--radius-lg)", padding: "2rem", border: "1px solid var(--color-border)", boxShadow: "var(--shadow-sm)", marginBottom: "2rem" }}>
                 <h2 style={{ fontSize: "1.2rem", color: "var(--color-primary)", marginBottom: "1.25rem" }}>
-                  School Profile (FR-2.2)
+                  School Profile
                 </h2>
 
                 <div className="responsive-form-grid">
@@ -261,10 +261,10 @@ export default function AdminSettingsPage() {
                 />
               </div>
 
-              {/* Contact & Location (FR-11.2) */}
+              {/* Contact & Location */}
               <div style={{ backgroundColor: "#FFFFFF", borderRadius: "var(--radius-lg)", padding: "2rem", border: "1px solid var(--color-border)", boxShadow: "var(--shadow-sm)", marginBottom: "2rem" }}>
                 <h2 style={{ fontSize: "1.2rem", color: "var(--color-primary)", marginBottom: "1.25rem" }}>
-                  Contact Information, Timings & Map Location (FR-11.2)
+                  Contact Information, Timings & Map Location
                 </h2>
 
                 <div className="form-group">
@@ -439,7 +439,7 @@ export default function AdminSettingsPage() {
             </form>
           </div>
 
-          {/* Audit Trail (NFR-11) */}
+          {/* Recent Audit Trail */}
           <div style={{ backgroundColor: "#FFFFFF", borderRadius: "var(--radius-lg)", padding: "2rem", border: "1px solid var(--color-border)", boxShadow: "var(--shadow-sm)" }}>
             <h2 style={{ fontSize: "1.2rem", color: "var(--color-primary)", marginBottom: "1rem" }}>
               Recent Administrative Audit Trail
