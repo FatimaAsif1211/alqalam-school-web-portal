@@ -35,10 +35,10 @@ Integration, E2E and Newman use an isolated database whose name must contain `te
 | 2. Integration (Supertest) | `tests/integration/api-mongodb.test.js` | 4 | HTTP server + real MongoDB: login, events CRUD, publish isolation, contact |
 | | `tests/integration/routes-mocked-db.test.js` | 56 | Real route handlers + real validation/auth, only the Mongoose boundary mocked |
 | 3. API testing (Postman / Swagger) | `docs/postman/alqalam-school-portal.postman_collection.json`, `docs/Al-Qalam-School-API.postman_collection.json`; Swagger UI at `/api-docs` (spec from `/api/docs`) | — | Run with `npm run test:api` or the Postman runner |
-| 4. E2E (Playwright) | `tests/e2e/portal.spec.js` | 4 | Auth redirect, login failure/success, events create → publish → public → delete, contact form |
+| 4. E2E (Playwright) | `tests/e2e/portal.spec.js`, `tests/e2e/mocked-api.spec.js` | 11 (4 real + 7 with mocked API) | Auth redirect, login failure/success, events create → publish → public → delete, contact form |
 | 5. Coverage + CI | `jest.config.mjs`, `.github/workflows/ci.yml` | — | Lint → coverage → build → Playwright → upload reports |
 
-**Jest total: 219 tests, 219 passed, 0 failed** (9 suites that need no database). The 4 tests in
+**Jest total: 223 tests, 223 passed, 0 failed** (10 suites). The 4 tests in
 `api-mongodb.test.js`, the 4 Playwright tests and the Newman run need MongoDB and are executed by the CI pipeline.
 
 ### Mocking strategy
