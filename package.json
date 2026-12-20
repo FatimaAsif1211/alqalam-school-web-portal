@@ -12,8 +12,8 @@
     "seed": "node --env-file=.env.local scripts/seed.js",
     "test:db": "node --env-file=.env.local scripts/test-db.js",
     "test:unit": "jest tests/unit",
-    "test:integration": "node --env-file=.env.local node_modules/jest/bin/jest.js tests/integration --runInBand --forceExit",
-    "test:coverage": "node --env-file=.env.local node_modules/jest/bin/jest.js --coverage --runInBand --forceExit",
+    "test:integration": "jest tests/integration --runInBand --forceExit",
+    "test:coverage": "jest --coverage --runInBand --forceExit",
     "test:e2e": "playwright test",
     "test:api": "node --env-file=.env.local tests/helpers/run-newman.mjs"
   },
