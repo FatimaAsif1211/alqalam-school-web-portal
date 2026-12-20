@@ -1,0 +1,69 @@
+name: Al-Qalam School Portal CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+
+    env:
+      MONGODB_URI: mongodb://127.0.0.1:27017/alqalam_school_test
+      MONGODB_TEST_URI: mongodb://127.0.0.1:27017/alqalam_school_test
+      JWT_SECRET: ci_test_jwt_secret_minimum_32_characters_long
+      JWT_EXPIRES_IN: 2h
+      APP_BASE_URL: http://127.0.0.1:3100
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run Unit & Integration Tests with Coverage
+        run: npm run test:coverage
+
+      - name: Build Next.js production app
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E Tests
+        run: |
+          npm run start -- -p 3100 &
+          SERVER_PID=$!
+          npx wait-on http://127.0.0.1:3100 || sleep 5
+          npx playwright test
+          EXIT_CODE=$?
+          kill $SERVER_PID || true
+          exit $EXIT_CODE
+
+      - name: Upload Coverage & Playwright Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            coverage/
+            playwright-report/
+            test-results/
