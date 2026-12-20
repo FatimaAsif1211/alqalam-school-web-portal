@@ -58,7 +58,7 @@ Integration, E2E and Newman use an isolated database whose name must contain `te
 
 | Scope | Statements | Branches | Functions | Lines |
 |:--|--:|--:|--:|--:|
-| Files listed in `collectCoverageFrom` (curated scope) | 93.5 % | 86.9 % | 85.5 % | 93.5 % |
+| Files listed in `collectCoverageFrom` (curated scope, CI run with MongoDB) | 94.8 % | 87.5 % | 87.1 % | 94.9 % |
 | Whole `src/` folder | 22.1 % | 19.8 % | 15.0 % | 22.0 % |
 
 Before this work the curated scope was at 28 % (unit tests only, no database).
