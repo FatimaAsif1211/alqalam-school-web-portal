@@ -10,6 +10,7 @@ import {
   validationErrorResponse,
   serverErrorResponse,
 } from "@/lib/api-response";
+import { invalidatesPublicCache } from "@/lib/cache";
 
 /**
  * Retrieves announcements for admin management.
@@ -75,7 +76,7 @@ export async function GET(request) {
  * Creates an announcement.
  * @param {Request} request
  */
-export async function POST(request) {
+async function postHandler(request) {
   try {
     const admin = await requireActiveAdmin(request);
 
@@ -117,3 +118,5 @@ export async function POST(request) {
     return serverErrorResponse(error);
   }
 }
+
+export const POST = invalidatesPublicCache(postHandler);

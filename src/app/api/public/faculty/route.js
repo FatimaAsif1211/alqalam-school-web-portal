@@ -2,13 +2,14 @@ import { connectToDatabase } from "@/lib/db";
 import { Faculty } from "@/models";
 import { successResponse, serverErrorResponse } from "@/lib/api-response";
 import { escapeRegex } from "@/lib/sanitize";
+import { withCache } from "@/lib/cache";
 
 /**
  * Returns faculty directory for public visitors.
  * Supports ?page, ?limit (capped at 50), ?subject, and ?search.
  * @param {Request} request
  */
-export async function GET(request) {
+async function getHandler(request) {
   try {
     const { searchParams } = new URL(request.url);
     const subject = searchParams.get("subject");
@@ -53,3 +54,5 @@ export async function GET(request) {
     return serverErrorResponse(error);
   }
 }
+
+export const GET = withCache(getHandler);

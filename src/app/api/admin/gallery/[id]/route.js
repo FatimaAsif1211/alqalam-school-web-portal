@@ -11,6 +11,7 @@ import {
   validationErrorResponse,
   serverErrorResponse,
 } from "@/lib/api-response";
+import { invalidatesPublicCache } from "@/lib/cache";
 
 /**
  * Retrieves a single gallery item by ID.
@@ -50,7 +51,7 @@ export async function GET(request, context) {
  * @param {Request} request
  * @param {{ params: Promise<{ id: string }> }} context
  */
-export async function PUT(request, context) {
+async function putHandler(request, context) {
   try {
     const admin = await requireActiveAdmin(request);
     const { id } = await context.params;
@@ -114,7 +115,7 @@ export async function PUT(request, context) {
  * @param {Request} request
  * @param {{ params: Promise<{ id: string }> }} context
  */
-export async function DELETE(request, context) {
+async function deleteHandler(request, context) {
   try {
     const admin = await requireActiveAdmin(request);
     const { id } = await context.params;
@@ -170,3 +171,7 @@ export async function DELETE(request, context) {
     return serverErrorResponse(error);
   }
 }
+
+export const PUT = invalidatesPublicCache(putHandler);
+
+export const DELETE = invalidatesPublicCache(deleteHandler);

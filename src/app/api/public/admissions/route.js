@@ -1,6 +1,7 @@
 import { connectToDatabase } from "@/lib/db";
 import { AdmissionInformation } from "@/models";
 import { successResponse, serverErrorResponse } from "@/lib/api-response";
+import { withCache } from "@/lib/cache";
 
 const DEFAULT_PHYSICAL_INSTRUCTIONS = [
   "1. Review available classes, eligibility criteria, and required documents listed on this page.",
@@ -14,7 +15,7 @@ const DEFAULT_PHYSICAL_INSTRUCTIONS = [
  * Returns admission information documents sorted by order for public visitors.
  * Physical admission instructions are derived from administrator-managed records.
  */
-export async function GET() {
+async function getHandler() {
   try {
     await connectToDatabase();
 
@@ -61,3 +62,6 @@ export async function GET() {
     return serverErrorResponse(error);
   }
 }
+
+getHandler.cacheName = "/api/public/admissions";
+export const GET = withCache(getHandler);

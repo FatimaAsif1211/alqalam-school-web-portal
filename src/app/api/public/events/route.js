@@ -2,13 +2,14 @@ import { connectToDatabase } from "@/lib/db";
 import { EventModel } from "@/models";
 import { successResponse, serverErrorResponse } from "@/lib/api-response";
 import { escapeRegex } from "@/lib/sanitize";
+import { withCache } from "@/lib/cache";
 
 /**
  * Returns published events for public visitors.
  * Supports ?page, ?limit (capped at 50), ?type (upcoming/past), and ?search.
  * @param {Request} request
  */
-export async function GET(request) {
+async function getHandler(request) {
   try {
     const { searchParams } = new URL(request.url);
     const filterType = searchParams.get("type"); // "upcoming", "past", or all published
@@ -62,3 +63,5 @@ export async function GET(request) {
     return serverErrorResponse(error);
   }
 }
+
+export const GET = withCache(getHandler);

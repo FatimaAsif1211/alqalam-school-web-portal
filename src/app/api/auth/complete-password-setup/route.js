@@ -1,7 +1,7 @@
 import { connectToDatabase } from "@/lib/db";
 import { completePasswordSetupSchema } from "@/lib/validations/password-recovery";
 import { sanitizeNoSqlInput } from "@/lib/sanitize";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/rate-limit";
 import { consumeVerificationTokenAndSetPassword } from "@/lib/verification";
 import {
   successResponse,
@@ -9,6 +9,7 @@ import {
   validationErrorResponse,
   serverErrorResponse,
 } from "@/lib/api-response";
+import { checkRateLimitShared } from "@/lib/redis-rate-limit";
 
 const COMPLETE_WINDOW_MS = 15 * 60 * 1000;
 const COMPLETE_MAX_ATTEMPTS = 10;
@@ -21,7 +22,7 @@ const COMPLETE_MAX_ATTEMPTS = 10;
 export async function POST(request) {
   try {
     const ip = getClientIp(request);
-    const limit = checkRateLimit(
+    const limit = await checkRateLimitShared(
       `complete-setup:${ip}`,
       COMPLETE_MAX_ATTEMPTS,
       COMPLETE_WINDOW_MS

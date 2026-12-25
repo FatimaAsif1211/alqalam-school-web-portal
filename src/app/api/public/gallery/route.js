@@ -2,13 +2,14 @@ import { connectToDatabase } from "@/lib/db";
 import { Gallery } from "@/models";
 import { successResponse, serverErrorResponse } from "@/lib/api-response";
 import { escapeRegex } from "@/lib/sanitize";
+import { withCache } from "@/lib/cache";
 
 /**
  * Returns published gallery items for public visitors.
  * Supports ?page, ?limit (capped at 50), ?category, and ?search.
  * @param {Request} request
  */
-export async function GET(request) {
+async function getHandler(request) {
   try {
     const { searchParams } = new URL(request.url);
     const category = searchParams.get("category");
@@ -56,3 +57,5 @@ export async function GET(request) {
     return serverErrorResponse(error);
   }
 }
+
+export const GET = withCache(getHandler);

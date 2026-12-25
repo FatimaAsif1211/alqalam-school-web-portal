@@ -2,7 +2,7 @@ import { connectToDatabase } from "@/lib/db";
 import { User } from "@/models";
 import { forgotPasswordSchema } from "@/lib/validations/password-recovery";
 import { sanitizeNoSqlInput } from "@/lib/sanitize";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/rate-limit";
 import { createAndSendVerification } from "@/lib/verification";
 import {
   isEmailConfigured,
@@ -15,6 +15,7 @@ import {
   validationErrorResponse,
   serverErrorResponse,
 } from "@/lib/api-response";
+import { checkRateLimitShared } from "@/lib/redis-rate-limit";
 
 const FORGOT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 const FORGOT_MAX_PER_IP = 5;
@@ -44,8 +45,8 @@ export async function POST(request) {
     const { email } = parseResult.data;
     const ip = getClientIp(request);
 
-    const ipLimit = checkRateLimit(`forgot:ip:${ip}`, FORGOT_MAX_PER_IP, FORGOT_WINDOW_MS);
-    const emailLimit = checkRateLimit(
+    const ipLimit = await checkRateLimitShared(`forgot:ip:${ip}`, FORGOT_MAX_PER_IP, FORGOT_WINDOW_MS);
+    const emailLimit = await checkRateLimitShared(
       `forgot:email:${ip}:${email}`,
       FORGOT_MAX_PER_EMAIL,
       FORGOT_WINDOW_MS

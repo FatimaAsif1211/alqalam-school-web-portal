@@ -1,11 +1,12 @@
 import { connectToDatabase } from "@/lib/db";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/rate-limit";
 import { inspectVerificationToken } from "@/lib/verification";
 import {
   successResponse,
   errorResponse,
   serverErrorResponse,
 } from "@/lib/api-response";
+import { checkRateLimitShared } from "@/lib/redis-rate-limit";
 
 const VERIFY_WINDOW_MS = 15 * 60 * 1000;
 const VERIFY_MAX_ATTEMPTS = 20;
@@ -17,7 +18,7 @@ const VERIFY_MAX_ATTEMPTS = 20;
 export async function GET(request) {
   try {
     const ip = getClientIp(request);
-    const limit = checkRateLimit(
+    const limit = await checkRateLimitShared(
       `verify-token:${ip}`,
       VERIFY_MAX_ATTEMPTS,
       VERIFY_WINDOW_MS

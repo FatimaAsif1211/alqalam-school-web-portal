@@ -10,6 +10,7 @@ import {
   validationErrorResponse,
   serverErrorResponse,
 } from "@/lib/api-response";
+import { invalidatesPublicCache } from "@/lib/cache";
 
 /**
  * Retrieves school profile for admin editing.
@@ -35,7 +36,7 @@ export async function GET(request) {
  * Updates school profile fields.
  * @param {Request} request
  */
-export async function PUT(request) {
+async function putHandler(request) {
   try {
     const admin = await requireActiveAdmin(request);
 
@@ -87,3 +88,5 @@ export async function PUT(request) {
     return serverErrorResponse(error);
   }
 }
+
+export const PUT = invalidatesPublicCache(putHandler);

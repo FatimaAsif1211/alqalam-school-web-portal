@@ -8,13 +8,14 @@ import {
   errorResponse,
   serverErrorResponse,
 } from "@/lib/api-response";
+import { invalidatesPublicCache } from "@/lib/cache";
 
 /**
  * Unpublishes a gallery item (sets status to draft).
  * @param {Request} request
  * @param {{ params: Promise<{ id: string }> }} context
  */
-export async function PATCH(request, context) {
+async function patchHandler(request, context) {
   try {
     const admin = await requireActiveAdmin(request);
     const { id } = await context.params;
@@ -52,3 +53,5 @@ export async function PATCH(request, context) {
     return serverErrorResponse(error);
   }
 }
+
+export const PATCH = invalidatesPublicCache(patchHandler);

@@ -2,7 +2,7 @@ import { connectToDatabase } from "@/lib/db";
 import { User } from "@/models";
 import { comparePassword, signJwtToken, getJwtExpiresIn } from "@/lib/auth";
 import { loginSchema } from "@/lib/validations/auth";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/rate-limit";
 import { createAndSendVerification } from "@/lib/verification";
 import { EmailConfigError, EmailDeliveryError } from "@/lib/email";
 import {
@@ -11,6 +11,7 @@ import {
   validationErrorResponse,
   serverErrorResponse,
 } from "@/lib/api-response";
+import { checkRateLimitShared } from "@/lib/redis-rate-limit";
 
 const LOGIN_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 const LOGIN_MAX_ATTEMPTS = 5;
@@ -37,7 +38,7 @@ export async function POST(request) {
     const ip = getClientIp(request);
     const rateLimitKey = `login:${ip}:${email.toLowerCase()}`;
 
-    const limitStatus = checkRateLimit(rateLimitKey, LOGIN_MAX_ATTEMPTS, LOGIN_WINDOW_MS);
+    const limitStatus = await checkRateLimitShared(rateLimitKey, LOGIN_MAX_ATTEMPTS, LOGIN_WINDOW_MS);
     if (!limitStatus.allowed) {
       return errorResponse(
         "Too many login attempts. Please try again later.",
@@ -59,7 +60,7 @@ export async function POST(request) {
 
     // Enforce mandatory email verification & password change for accounts with temporary passwords
     if (user.mustChangePassword) {
-      const emailLimit = checkRateLimit(
+      const emailLimit = await checkRateLimitShared(
         `setup-email:${ip}:${user.email}`,
         SETUP_EMAIL_MAX_ATTEMPTS,
         LOGIN_WINDOW_MS

@@ -7,11 +7,12 @@ import {
   AdmissionInformation,
 } from "@/models";
 import { successResponse, serverErrorResponse } from "@/lib/api-response";
+import { withCache } from "@/lib/cache";
 
 /**
  * Returns public home page summary.
  */
-export async function GET() {
+async function getHandler() {
   try {
     await connectToDatabase();
 
@@ -82,3 +83,6 @@ export async function GET() {
     return serverErrorResponse(error);
   }
 }
+
+getHandler.cacheName = "/api/public/home";
+export const GET = withCache(getHandler);

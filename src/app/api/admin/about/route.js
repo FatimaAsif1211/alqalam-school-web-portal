@@ -9,6 +9,7 @@ import {
   validationErrorResponse,
   serverErrorResponse,
 } from "@/lib/api-response";
+import { invalidatesPublicCache } from "@/lib/cache";
 
 /**
  * Retrieves all About sections for admin management.
@@ -60,7 +61,7 @@ export async function GET(request) {
  * Creates a new About section document.
  * @param {Request} request
  */
-export async function POST(request) {
+async function postHandler(request) {
   try {
     await requireActiveAdmin(request);
 
@@ -87,3 +88,5 @@ export async function POST(request) {
     return serverErrorResponse(error);
   }
 }
+
+export const POST = invalidatesPublicCache(postHandler);

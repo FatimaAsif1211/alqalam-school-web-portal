@@ -1,11 +1,12 @@
 import { connectToDatabase } from "@/lib/db";
 import { About } from "@/models";
 import { successResponse, serverErrorResponse } from "@/lib/api-response";
+import { withCache } from "@/lib/cache";
 
 /**
  * Returns public About school information sorted by order.
  */
-export async function GET() {
+async function getHandler() {
   try {
     await connectToDatabase();
 
@@ -21,3 +22,6 @@ export async function GET() {
     return serverErrorResponse(error);
   }
 }
+
+getHandler.cacheName = "/api/public/about";
+export const GET = withCache(getHandler);

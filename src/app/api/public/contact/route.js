@@ -2,13 +2,14 @@ import { connectToDatabase } from "@/lib/db";
 import { ContactMessage } from "@/models";
 import { contactCreateSchema } from "@/lib/validations/contact";
 import { sanitizeNoSqlInput } from "@/lib/sanitize";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/rate-limit";
 import {
   successResponse,
   errorResponse,
   validationErrorResponse,
   serverErrorResponse,
 } from "@/lib/api-response";
+import { checkRateLimitShared } from "@/lib/redis-rate-limit";
 
 const CONTACT_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
 const CONTACT_MAX_ATTEMPTS = 3;
@@ -22,7 +23,7 @@ export async function POST(request) {
     const ip = getClientIp(request);
     const rateLimitKey = `contact:${ip}`;
 
-    const limitStatus = checkRateLimit(rateLimitKey, CONTACT_MAX_ATTEMPTS, CONTACT_WINDOW_MS);
+    const limitStatus = await checkRateLimitShared(rateLimitKey, CONTACT_MAX_ATTEMPTS, CONTACT_WINDOW_MS);
     if (!limitStatus.allowed) {
       return errorResponse(
         "Too many contact submissions from your IP. Please try again later.",

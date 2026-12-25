@@ -9,6 +9,7 @@ import {
   validationErrorResponse,
   serverErrorResponse,
 } from "@/lib/api-response";
+import { invalidatesPublicCache } from "@/lib/cache";
 
 /**
  * Retrieves all admission documents/steps for admin management.
@@ -64,7 +65,7 @@ export async function GET(request) {
  * Creates a new admission information document.
  * @param {Request} request
  */
-export async function POST(request) {
+async function postHandler(request) {
   try {
     await requireActiveAdmin(request);
 
@@ -91,3 +92,5 @@ export async function POST(request) {
     return serverErrorResponse(error);
   }
 }
+
+export const POST = invalidatesPublicCache(postHandler);
